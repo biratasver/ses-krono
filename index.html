@@ -1,0 +1,2139 @@
+<!doctype html>
+<html lang="tr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+
+
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="color-scheme" content="light dark">
+<meta name="theme-color" content="#edf1f6" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#0a1119" media="(prefers-color-scheme: dark)">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Ses Krono">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 64 64%27%3E%3Crect width=%2764%27 height=%2764%27 rx=%2714%27 fill=%27%230b63e5%27/%3E%3Cpath d=%27M6 32h9l6-16 8 32 8-24 5 13 5-5h11%27 fill=%27none%27 stroke=%27white%27 stroke-width=%275%27 stroke-linecap=%27round%27 stroke-linejoin=%27round%27/%3E%3C/svg%3E">
+<title>Ses Krono</title>
+<style>
+/* Ses Krono 2: tek ekran, alt sekme çubuğu. Renk adları (--wave, --shot, --hit …) dalga çizimi tarafından okunur; silmeyin. */
+:root{
+  --bg:#edf1f6; --surface:#ffffff; --raised:#ffffff; --sunk:#f1f5fa; --ink:#0f1a26; --muted:#5b6b7f;
+  --line:#d9e2ec; --line-strong:#9db1c7; --accent:#0b63e5; --accent-soft:#e0edfb; --on-accent:#ffffff;
+  --shot:#ea580c; --hit:#1d4ed8; --wave:#0b63e5; --wavebg:#edf4fc;
+  --warn:#8a5200; --warn-bg:#fdf1d8; --bad:#b42318; --rec:#d92d20;
+  --f-head:system-ui,-apple-system,"SF Pro Display","Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;
+  --f-body:system-ui,-apple-system,"SF Pro Text","Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;
+  --f-mono:ui-monospace,"SF Mono",SFMono-Regular,Menlo,Consolas,"Liberation Mono",monospace;
+  --r:14px; --bar:64px; --top:env(safe-area-inset-top,0px);
+}
+@media (prefers-color-scheme: dark){
+  :root:not([data-theme="light"]){
+    --bg:#0a1119; --surface:#131c27; --raised:#182233; --sunk:#0d1621; --ink:#e6f0ee; --muted:#93a3b8;
+    --line:#232f44; --line-strong:#48607a; --accent:#5aa2ff; --accent-soft:#12283f; --on-accent:#061a33;
+    --shot:#fb923c; --hit:#8db4ff; --wave:#7cc7ff; --wavebg:#0c141d;
+    --warn:#fbbf24; --warn-bg:#2a2108; --bad:#f87171; --rec:#f87171; color-scheme:dark;
+  }
+}
+:root[data-theme="dark"]{
+  --bg:#0a1119; --surface:#131c27; --raised:#182233; --sunk:#0d1621; --ink:#e6f0ee; --muted:#93a3b8;
+  --line:#232f44; --line-strong:#48607a; --accent:#5aa2ff; --accent-soft:#12283f; --on-accent:#061a33;
+  --shot:#fb923c; --hit:#8db4ff; --wave:#7cc7ff; --wavebg:#0c141d;
+  --warn:#fbbf24; --warn-bg:#2a2108; --bad:#f87171; --rec:#f87171; color-scheme:dark;
+}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{touch-action:manipulation} /* çift dokunmayla büyütmeyi kapatır; kaydırmayı ve düğmeleri etkilemez */
+[hidden]{display:none!important}
+html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.45 var(--f-body);-webkit-font-smoothing:antialiased}
+h2{margin:0;font-family:var(--f-head)}
+.shell{max-width:720px;margin:0 auto;padding-left:max(14px,env(safe-area-inset-left,0px));padding-right:max(14px,env(safe-area-inset-right,0px))}
+:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+button{font-family:inherit}
+
+/* Üst sonuç şeridi: her sekmede görünür */
+.top{position:sticky;top:var(--top);z-index:20;background:var(--raised);border-bottom:1px solid var(--line);padding-top:env(safe-area-inset-top,0px);box-shadow:0 1px 8px rgba(0,0,0,.06)}
+.top .shell{padding-block:8px 9px}
+.hr1{display:flex;align-items:center;gap:12px}
+.big{display:flex;align-items:baseline;gap:5px;flex:none}
+.sn{font:700 3.4rem/1 var(--f-head);letter-spacing:-.025em;font-variant-numeric:tabular-nums}
+.su{color:var(--muted);font-size:.95rem}
+.meta{display:flex;flex-direction:column;min-width:0;line-height:1.25;color:var(--muted);font-size:.78rem;font-variant-numeric:tabular-nums}
+.meta b{color:var(--ink);font-size:.86rem;font-weight:650}
+.hr2{display:flex;align-items:center;gap:10px;margin-top:7px}
+.ser{flex:1;min-width:0;text-align:right;font-size:.76rem;color:var(--muted);font-variant-numeric:tabular-nums;line-height:1.25}
+.seg{display:inline-flex;background:var(--sunk);border:1px solid var(--line);border-radius:10px;padding:2px;gap:2px;flex:none}
+.seg.wide{display:flex;width:100%;margin-bottom:12px}
+.segb{flex:1;min-height:34px;padding:2px 12px;border:0;border-radius:8px;background:transparent;color:var(--muted);font:600 .82rem var(--f-body);cursor:pointer;white-space:nowrap}
+.segb[aria-pressed="true"]{background:var(--raised);color:var(--ink);box-shadow:0 1px 3px rgba(0,0,0,.18)}
+.meter{height:4px;border-radius:2px;background:var(--line);overflow:hidden;margin-top:7px}
+.meter>i{display:block;height:100%;width:0;background:var(--rec)}
+
+/* Gövde ve alt çubuk */
+main.shell{padding-top:12px;padding-bottom:calc(var(--bar) + 28px + env(safe-area-inset-bottom,0px))}
+.boot{margin:0 0 10px;padding:8px 10px;border-radius:10px;background:var(--warn-bg);color:var(--warn);font-size:.84rem}
+.errbox{max-width:720px;margin:0 auto;padding:10px 12px;border:1px solid var(--bad);border-radius:10px;background:var(--warn-bg);color:var(--bad);font-size:.86rem;position:relative;z-index:30}
+.errbox p{margin:0}.errbox p+p{margin-top:4px}
+.tabbar{position:fixed;left:0;right:0;bottom:0;z-index:25;background:var(--raised);border-top:1px solid var(--line);padding-bottom:env(safe-area-inset-bottom,0px);box-shadow:0 -2px 12px rgba(0,0,0,.07)}
+.tb-in{display:grid;grid-template-columns:repeat(4,1fr);height:var(--bar);align-items:stretch}
+.tab{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;border:0;background:transparent;color:var(--muted);cursor:pointer;min-width:0;padding:4px 0}
+.tab .lb{font-size:.68rem;font-weight:650;letter-spacing:.01em}
+.tab .ic{display:flex;align-items:center;justify-content:center;width:54px;height:28px;border-radius:14px;transition:background .15s}
+.tab svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
+.tab[aria-current="true"]{color:var(--accent)}
+.tab[aria-current="true"] .ic{background:var(--accent-soft)}
+.tab.fab{position:relative;color:var(--ink)}
+.fabc{display:flex;align-items:center;justify-content:center;width:56px;height:56px;margin-top:-26px;border-radius:50%;background:linear-gradient(135deg,#38bdf8,var(--accent));color:#fff;border:4px solid var(--raised);box-shadow:0 4px 14px rgba(0,0,0,.28)}
+.fabc svg{width:26px;height:26px}
+.tab.fab[aria-pressed="true"] .fabc{background:var(--rec);color:#fff;animation:pulse 1.4s ease-out infinite}
+.tab.fab[aria-pressed="true"] .lb{color:var(--rec)}
+@keyframes pulse{0%{box-shadow:0 4px 14px rgba(0,0,0,.28),0 0 0 0 rgba(217,45,32,.5)}100%{box-shadow:0 4px 14px rgba(0,0,0,.28),0 0 0 16px rgba(217,45,32,0)}}
+.toast{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(var(--bar) + 18px + env(safe-area-inset-bottom,0px));z-index:40;max-width:min(92vw,520px);padding:10px 14px;border-radius:12px;background:var(--ink);color:var(--bg);font-size:.84rem;box-shadow:0 6px 20px rgba(0,0,0,.3)}
+.toast.warn{background:var(--warn-bg);color:var(--warn);border:1px solid var(--warn)}
+@media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+
+.iconbtn{margin-left:auto;align-self:flex-start;width:36px;height:36px;border-radius:50%;border:1px solid var(--line);background:var(--sunk);color:var(--muted);font-size:1rem;cursor:pointer;padding:0}
+
+body{padding-top:var(--top)}
+body::before{content:"";position:fixed;inset:0 0 auto;height:var(--top);background:var(--bg);z-index:19}
+.top{padding-top:0!important}
+
+/* Bileşenler */
+.btn,.chip{display:inline-flex;align-items:center;justify-content:center;gap:6px;min-height:44px;padding:6px 14px;border-radius:12px;border:1px solid var(--line-strong);background:var(--raised);color:var(--ink);font:600 .9rem var(--f-body);cursor:pointer;text-align:center;line-height:1.2}
+.btn.primary{background:var(--accent);border-color:var(--accent);color:var(--on-accent)}
+.btn.small{min-height:38px;padding:3px 10px;font-size:.82rem;border-radius:10px}
+.btn:disabled{opacity:.4;cursor:default}
+.grow{flex:1 1 0}
+.chip{min-height:42px;padding:4px 8px;font-size:.88rem}
+.chip[aria-pressed="true"]{background:var(--accent);border-color:var(--accent);color:var(--on-accent)}
+.chips{display:grid;gap:6px}.g2{grid-template-columns:repeat(2,1fr)}.g3{grid-template-columns:repeat(3,1fr)}.g4{grid-template-columns:repeat(4,1fr)}
+.chip.txt{font-size:.8rem;line-height:1.15}
+.row2{display:flex;gap:8px}
+.bar{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+.hint{margin:0;color:var(--muted);font-size:.78rem;line-height:1.4}
+.pane{display:flex;flex-direction:column;gap:12px}
+.sh{font-size:.8rem;font-weight:700;letter-spacing:.05em;text-transform:uppercase;color:var(--muted)}
+.shead{display:flex;align-items:center;justify-content:space-between;gap:8px}
+
+/* Ölç */
+.status{margin:0;font-size:.8rem;color:var(--muted);min-height:1.2em;line-height:1.35}
+.status.warn{color:var(--warn)}
+.wavebox{border:1px solid var(--line);border-radius:var(--r);overflow:hidden;background:var(--wavebg)}
+#wave{display:block;width:100%;height:clamp(140px,22vh,220px);touch-action:none;cursor:crosshair}
+.legend{display:flex;gap:12px;flex-wrap:wrap;font-size:.72rem;color:var(--muted);margin-top:-4px}
+.legend i{display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:4px}
+.wtools{display:grid;grid-template-columns:repeat(6,1fr);gap:6px}
+.wtools .btn{padding:3px 2px;font-size:.78rem}
+input[type=range]{width:100%;accent-color:var(--accent);min-height:28px;margin:0}
+.scroll{margin-top:-6px}
+.shotrow{display:flex;gap:6px;align-items:center}
+.shots{position:relative;flex:1;min-width:0;display:flex;gap:6px;overflow-x:auto;scrollbar-width:none;padding:1px}
+.shots::-webkit-scrollbar{display:none}
+.chip.shot{flex:none;min-width:64px;font-family:var(--f-mono);font-variant-numeric:tabular-nums}
+.chip.shot.off{opacity:.45;text-decoration:line-through}
+.chip.add{flex:none;min-width:44px;padding:0}
+.chip.add svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.marks{display:flex;flex-direction:column;gap:6px}
+.mk{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:6px 8px 6px 12px;border:1px solid var(--line);border-radius:var(--r);background:var(--surface)}
+.mkl{display:flex;flex-direction:column;min-width:0}
+.mkl b{display:flex;align-items:center;gap:6px;font-size:.78rem;color:var(--muted)}
+.mkl b i{width:9px;height:9px;border-radius:50%;display:inline-block}
+.mkl .t{font:600 .92rem var(--f-mono);font-variant-numeric:tabular-nums;white-space:nowrap}
+.mk .row{display:flex;gap:4px;flex:none}
+.mk .btn.small{min-width:44px;min-height:40px;padding:2px 4px;font-family:var(--f-mono);font-size:.78rem}
+.warns{display:flex;flex-direction:column;gap:6px}
+.warns:empty{display:none}
+.warns p{margin:0;padding:8px 10px;border-radius:10px;background:var(--warn-bg);color:var(--warn);font-size:.8rem;line-height:1.35}
+.warns p.bad{color:var(--bad)}
+.fold{border:1px solid var(--line);border-radius:var(--r);background:var(--surface);padding:0 12px}
+.fold>summary{cursor:pointer;font-weight:650;font-size:.88rem;min-height:44px;display:flex;align-items:center;gap:8px;list-style:none}
+.fold>summary::-webkit-details-marker{display:none}
+.fold>summary::after{content:"";margin-left:auto;width:8px;height:8px;border-right:2px solid var(--muted);border-bottom:2px solid var(--muted);transform:rotate(45deg);transition:transform .15s}
+.fold[open]>summary::after{transform:rotate(-135deg)}
+.fold[open]{padding-bottom:12px}
+.cnt{color:var(--muted);font-weight:500}
+.evl{list-style:none;margin:0 0 8px;padding:0;display:flex;flex-direction:column;gap:6px}
+.evl li{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:8px 10px;border:1px solid var(--line);border-radius:10px;font-size:.82rem}
+.evl li.sel{border-color:var(--hit);box-shadow:inset 3px 0 0 var(--hit)}
+.evl li span{color:var(--muted)}
+
+/* Sonuç */
+.facts{display:grid;grid-template-columns:repeat(2,1fr);gap:8px 14px;margin:0}
+.facts div{border-top:1px solid var(--line);padding-top:6px;min-width:0}
+.facts dt{font-size:.72rem;color:var(--muted)}
+.facts dd{margin:1px 0 0;font:600 .9rem var(--f-mono);font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin:0}
+.stats div{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:8px 10px;min-width:0}
+.stats dt{font-size:.7rem;color:var(--muted)}
+.stats dd{margin:2px 0 0;font:650 .92rem var(--f-mono);font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+.tw{overflow-x:auto;border:1px solid var(--line);border-radius:var(--r);background:var(--surface)}
+table{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums}
+th,td{text-align:right;padding:9px 10px;border-bottom:1px solid var(--line);white-space:nowrap}
+tbody tr:last-child td{border-bottom:0}
+th{font-size:.7rem;font-weight:650;color:var(--muted);text-transform:uppercase;letter-spacing:.04em}
+th:first-child,td:first-child,th:nth-child(2),td:nth-child(2){text-align:left}
+td{font:600 .9rem var(--f-mono)}
+td:nth-child(2){font-family:var(--f-body);font-weight:400;max-width:130px;overflow:hidden;text-overflow:ellipsis}
+tbody tr{cursor:pointer}
+tbody tr[aria-selected="true"]{background:var(--accent-soft);box-shadow:inset 3px 0 0 var(--accent)}
+tbody tr.off td{opacity:.45}
+td input[type=checkbox]{width:22px;height:22px;accent-color:var(--accent);vertical-align:middle}
+@media (max-width:560px){th:nth-child(2),td:nth-child(2){display:none}}
+.empty{color:var(--muted);margin:0;padding:6px 2px;font-size:.86rem}
+
+/* Ayar */
+.field{display:flex;flex-direction:column;gap:6px;padding:12px;border:1px solid var(--line);border-radius:var(--r);background:var(--surface)}
+.fh{display:flex;align-items:center;gap:8px;min-height:36px}
+.fh>label,.fh>.lbl{font-weight:650;font-size:.9rem;flex:1;min-width:0}
+.fh .num{display:inline-flex;align-items:center;gap:6px;color:var(--muted);font-size:.85rem}
+.fh .val{font:600 .86rem var(--f-mono);color:var(--ink);white-space:nowrap}
+input[type=number]{width:5.4em;min-height:38px;padding:4px 8px;border:1px solid var(--line-strong);border-radius:10px;background:var(--raised);color:var(--ink);font:600 16px var(--f-mono);text-align:right}
+.info{flex:none;width:28px;height:28px;border-radius:50%;border:1px solid var(--line-strong);background:transparent;color:var(--muted);font:italic 700 .8rem Georgia,serif;cursor:pointer;padding:0}
+.field .hint{display:none}
+.field.open .hint,.field .hint.bad,.field .hint.keep{display:block}
+.hint.bad{color:var(--bad)}
+.chk{display:flex;align-items:center;gap:10px;font-weight:650;min-height:36px}
+.chk input{width:22px;height:22px;accent-color:var(--accent)}
+#sch{width:100%;height:auto;display:block}
+#sch text{font:500 11px var(--f-body);fill:var(--muted)}
+#sch .ln{stroke:var(--line-strong);stroke-width:2}
+#sch .fix{fill:var(--ink)}
+#sch .ph{fill:var(--accent)}
+.sub{display:flex;flex-direction:column;gap:10px}
+.fr{display:flex;align-items:center;gap:8px;color:var(--muted);font-size:.85rem}
+
+/* Yardım */
+.lede{margin:0;color:var(--muted);font-size:.88rem}
+.steps{margin:0;padding:12px 12px 12px 32px;display:flex;flex-direction:column;gap:8px;font-size:.86rem;border:1px solid var(--line);border-radius:var(--r);background:var(--surface)}
+.diag{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:4px;font-size:.8rem}
+.diag li{padding:6px 8px;border-radius:8px;background:var(--surface);border:1px solid var(--line);overflow-wrap:anywhere}
+.diag li.ok::before{content:"✓ ";color:var(--accent);font-weight:700}
+.diag li.bad{border-color:var(--bad);color:var(--bad)}
+.diag li.bad::before{content:"✗ ";font-weight:700}
+.diag li.info{color:var(--muted)}
+.foot{margin:6px 0 0;text-align:center;color:var(--muted);font-size:.72rem}
+@media (min-width:720px){.tabbar{border-radius:16px 16px 0 0}.tb-in{max-width:720px}}
+
+/* Cilalama */
+.brand{padding-top:env(safe-area-inset-top,0px)}
+.brand-in{display:flex;align-items:center;gap:10px;padding-block:10px 4px}
+.logo{display:flex;align-items:center;justify-content:center;width:34px;height:34px;border-radius:10px;background:linear-gradient(135deg,#38bdf8,var(--accent));color:#fff;box-shadow:0 2px 8px rgba(11,99,229,.35)}
+.logo svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
+.bt{display:flex;flex-direction:column;line-height:1.2;min-width:0}.bt b{font:700 1.05rem var(--f-head);letter-spacing:-.01em}.bt small{color:var(--muted);font-size:.72rem}
+.top{padding-top:0!important}
+.btn,.chip,.tab,.segb{transition:transform .08s,background .15s}
+.btn:active,.chip:active,.tab:active{transform:scale(.96)}
+.field,.fold,.steps,.tw,.mk,.stats div{box-shadow:0 1px 2px rgba(16,32,29,.05)}
+.about{display:flex;flex-direction:column;gap:2px;margin-top:6px;padding:12px;border-radius:var(--r);background:var(--accent-soft);font-size:.78rem;color:var(--muted)}
+.about b{color:var(--ink);font-size:.86rem}
+
+/* Canlı sayfa */
+.bigwrap{text-align:center;padding:14px 0 4px}
+.bigline{display:flex;align-items:baseline;justify-content:center;gap:8px}
+.bigfps{font:800 min(31vw,9rem)/1 var(--f-head);letter-spacing:-.04em;font-variant-numeric:tabular-nums;background:linear-gradient(180deg,var(--ink),var(--accent));-webkit-background-clip:text;background-clip:text;color:transparent}
+.bigu{font:600 1.4rem var(--f-head);color:var(--muted)}
+.biglab{margin-top:4px;font-weight:650;font-size:1rem}
+.bigsub{color:var(--muted);font-size:.86rem;min-height:1.3em;font-variant-numeric:tabular-nums}
+.livebtn{display:flex;align-items:center;justify-content:center;gap:10px;width:100%;min-height:68px;border:0;border-radius:20px;background:linear-gradient(135deg,#38bdf8,var(--accent));color:#fff;font:700 1.15rem var(--f-head);cursor:pointer;box-shadow:0 6px 18px rgba(11,99,229,.35)}
+.livebtn svg{width:28px;height:28px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.livebtn:active{transform:scale(.98)}
+.livebtn{position:relative}
+.livebtn[aria-pressed="true"]{background:var(--rec);box-shadow:none}
+.livebtn[aria-pressed="true"]::after{content:"";position:absolute;inset:0;border-radius:20px;border:3px solid var(--rec);pointer-events:none;animation:ring 1.4s ease-out infinite}
+@keyframes ring{from{transform:scale(1);opacity:.7}to{transform:scale(1.06,1.22);opacity:0}}
+.meter.big{height:8px;border-radius:4px;margin-top:-2px}
+/* Canlı sayfa: mesafe kutusu + sesli okuma düğmesi */
+.liverow{display:flex;gap:8px}
+.distbox{flex:1;display:flex;align-items:center;justify-content:center;gap:6px;min-height:44px;padding:4px 10px;border:1px solid var(--line);border-radius:12px;background:var(--surface);font:600 .85rem var(--f-body);color:var(--muted)}
+.distbox input{width:4.4em;min-height:36px;padding:2px 6px;border:1px solid var(--line-strong);border-radius:8px;background:var(--raised);color:var(--ink);font:600 15px var(--f-mono);text-align:right}
+.spkbtn{flex:1.3;display:flex;align-items:center;justify-content:center;gap:8px;min-height:44px;padding:4px 12px;border-radius:12px;border:1px solid var(--line-strong);background:var(--surface);color:var(--muted);font:600 .85rem var(--f-body);cursor:pointer}
+.spkbtn svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.spkbtn[aria-pressed="true"]{background:var(--accent);border-color:var(--accent);color:var(--on-accent)}
+.spkbtn[aria-pressed="false"] .wv{display:none}
+.livelist{display:flex;flex-direction:column;gap:6px}
+.lrow{display:flex;align-items:center;justify-content:space-between;gap:10px;min-height:48px;padding:6px 14px;border:1px solid var(--line);border-radius:14px;background:var(--surface);font:600 1rem var(--f-mono);cursor:pointer;font-variant-numeric:tabular-nums;width:100%;color:var(--ink);text-align:left}
+.lrow[aria-pressed="true"]{border-color:var(--accent);background:var(--accent-soft)}
+.lrow small{font:500 .78rem var(--f-body);color:var(--muted)}
+.lrow.off{opacity:.45}
+.bigfps.none{font-size:3.6rem;letter-spacing:0;font-weight:700;opacity:.4;padding-block:1.4rem}
+
+/* Sürüklerken üst şerit yükseklik değiştirmesin (dalga kayıyordu) */
+.hr1{min-height:58px}.meta{min-height:3.6em;justify-content:center}.ser{min-height:2.5em;display:flex;align-items:center;justify-content:flex-end}.hr2{min-height:38px}
+.top{contain:layout style}
+
+.iconbtn{flex:none;width:40px;height:40px;aspect-ratio:1/1;border-radius:50%;padding:0;display:flex;align-items:center;justify-content:center}
+.iconbtn svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2}
+.ctop{display:flex;justify-content:flex-end;margin-bottom:-10px}
+.lw{display:flex;gap:6px}.lw .lrow{flex:1;min-width:0}
+.ldel{flex:none;width:52px;border:1px solid var(--line);border-radius:14px;background:var(--surface);color:var(--bad);cursor:pointer;display:flex;align-items:center;justify-content:center;padding:0}
+.ldel svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+/* Canlı sayfa: anahtarlar ve seri grafiği */
+.tgls{display:flex;gap:8px;margin:12px 0 0}
+.tg{flex:1;display:flex;align-items:center;justify-content:center;gap:8px;min-height:42px;padding:4px 8px;border:1px solid var(--line);border-radius:12px;background:var(--sunk);color:var(--muted);font:650 .8rem var(--f-body);cursor:pointer;min-width:0;line-height:1.15}
+.tg i{position:relative;flex:none;width:30px;height:18px;border-radius:9px;background:var(--line-strong);transition:background .15s}
+.tg i::after{content:"";position:absolute;top:2px;left:2px;width:14px;height:14px;border-radius:50%;background:#fff;transition:transform .15s}
+.tg[aria-pressed="true"]{border-color:var(--accent);background:var(--accent-soft);color:var(--ink)}
+.tg[aria-pressed="true"] i{background:var(--accent)}
+.tg[aria-pressed="true"] i::after{transform:translateX(12px)}
+.serbox{margin-top:14px}
+#serCv{display:block;width:100%;height:150px;margin-top:6px;background:var(--surface);border:1px solid var(--line);border-radius:12px;touch-action:manipulation}
+
+.tgls .tg{flex:1}
+.lrow span{white-space:nowrap}.lrow small{text-align:right;line-height:1.25;font-size:.7rem}
+</style></head><body>
+
+
+<div id="errBox" class="errbox" role="alert" hidden=""></div>
+<script>
+/* Hata yakalayıcı: sayfada bir şey ters giderse mesajı ekranda gösterir. */
+(function(){
+  var seen = {};
+  function show(msg){
+    try {
+      if (seen[msg]) return; seen[msg] = 1;
+      var b = document.getElementById('errBox'); if (!b) return;
+      var p = document.createElement('p'); p.textContent = msg; b.appendChild(p); b.hidden = false;
+    } catch (e) {}
+  }
+  window.addEventListener('error', function(ev){ show('Hata: ' + (ev.message || 'bilinmeyen') + (ev.lineno ? ' (satır ' + ev.lineno + ')' : '')); });
+  window.addEventListener('unhandledrejection', function(ev){ var r = ev.reason; show('Hata: ' + ((r && (r.message || r.name)) || String(r))); });
+})();
+</script>
+<script>
+/* Çift dokunma büyütmesini engelle (özellikle uygulama içi WebView'lerde). */
+document.addEventListener('dblclick', function(e){ e.preventDefault(); }, { passive: false });
+</script>
+<noscript><div class="errbox"><p>Bu sayfanın çalışması için JavaScript açık olmalı.</p></div></noscript>
+<header class="top" id="strip" aria-live="polite">
+  <div class="shell">
+    <div class="hr1">
+      <div class="big"><span class="sn" id="sFps">–</span><span class="su">fps</span></div>
+      <div class="meta"><b id="sLab">Atış seçilmedi</b><span id="sSub"></span></div>
+      <button class="iconbtn themebtn" type="button" aria-label="Tema değiştir" title="Tema"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8.5"></circle><path d="M12 3.5v17a8.5 8.5 0 0 0 0-17z" fill="currentColor"></path></svg></button>
+    </div>
+    <div class="hr2">
+      <div class="seg" role="group" aria-label="Gösterilen hız">
+        <button class="segb" type="button" data-mode="muzzle" aria-pressed="true">Namlu</button>
+        <button class="segb" type="button" data-mode="avg" aria-pressed="false">Ortalama</button>
+      </div>
+      <div class="ser" id="sSer"></div>
+    </div>
+  </div>
+</header>
+
+<main class="shell" id="main">
+  
+
+  <!-- CANLI -->
+  <section class="pane" id="p-canli" aria-label="Canlı" hidden="">
+    <div class="ctop"><button class="iconbtn themebtn" type="button" aria-label="Tema değiştir" title="Tema"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8.5"></circle><path d="M12 3.5v17a8.5 8.5 0 0 0 0-17z" fill="currentColor"></path></svg></button></div>
+    <div class="bigwrap">
+      <div class="bigline"><span class="bigfps none" id="bigFps">hazır</span><span class="bigu">fps</span></div>
+      <div class="biglab" id="bigLab">Henüz atış yok</div>
+      <div class="bigsub" id="bigSub"></div>
+    </div>
+    <div class="seg wide" role="group" aria-label="Gösterilen hız">
+      <button class="segb" type="button" data-mode="muzzle" aria-pressed="true">Namlu (tahmini)</button>
+      <button class="segb" type="button" data-mode="avg" aria-pressed="false">Ortalama</button>
+    </div>
+    <div class="liverow">
+      <label class="distbox" for="distLive">Mesafe <input id="distLive" type="number" min="5" max="150" step="0.5" inputmode="decimal"> <span>m</span></label>
+      <button class="spkbtn" id="speakBtn" type="button" aria-pressed="true"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9v6h4l5 4V5L8 9H4z"></path><path class="wv" d="M16 9a4 4 0 0 1 0 6M18.5 6.5a8 8 0 0 1 0 11"></path></svg><span id="speakLbl">Sesli oku: Açık</span></button>
+    </div>
+    <button class="livebtn" id="liveBtn" type="button" aria-pressed="false"><svg viewBox="0 0 24 24"><rect x="9" y="3" width="6" height="11" rx="3"></rect><path d="M5 11a7 7 0 0 0 14 0M12 18v3"></path></svg><span id="liveLbl">Dinlemeyi başlat</span></button>
+    <div class="tgls"><button class="tg" id="tgAuto" type="button" aria-pressed="true"><i></i>Otomatik kalibrasyon</button></div>
+    <div class="meter big" id="meterBox" hidden=""><i id="meter"></i></div>
+    <p class="status" id="liveStatus" aria-live="polite">Kayıt yükleyin: Canlı sekmesinde dinleyin ya da Kayıt sekmesinden dosya açın.</p>
+    <div class="stats" id="liveStats"></div>
+    <div class="serbox" id="serBox" hidden=""><div class="shead"><h2 class="sh">Atış sırasına göre fps</h2></div><canvas id="serCv" aria-label="Atış sırasına göre fps grafiği. Bir noktaya dokunarak atışı seçebilirsiniz."></canvas></div>
+    <div class="shead"><h2 class="sh">Atışlar</h2><button class="btn small" type="button" id="liveCfg">30,0 m · 18,13 gr · 18 °C</button></div>
+    <div class="livelist" id="liveShots"><p class="empty">Atışlar burada listelenir. Canlı dinleyin ya da Kayıt sekmesinden dosya açın.</p></div>
+    <p class="hint">Doğrulama: her satırdaki ms değeri o atışın ölçülen ses aralığıdır — değişmiyorsa şüphelen. Satıra dokun, sonra Kayıt sekmesinde dalgayı gör ve Filtreli dinle ile yakalanan sesi dinle (atış + isabet "tık"ı duyulmalı).</p>
+  </section>
+
+  <!-- KAYIT -->
+  <section class="pane" id="p-olc" aria-label="Kayıt" hidden="">
+    <div class="row2">
+      <label class="btn primary grow" for="file">Kayıt aç</label>
+      <input class="sr" id="file" type="file">
+      <button class="btn grow" id="playFilt" type="button">Filtreli dinle</button>
+    </div>
+    <p class="status" id="status" aria-live="polite">Kayıt yükleyin: Canlı sekmesinde dinleyin ya da Kayıt sekmesinden dosya açın.</p>
+    <div class="wavebox"><canvas id="wave" aria-label="Ses dalgası. İşaretçileri sürükleyerek zamanı düzeltebilirsiniz." width="1035" height="537"></canvas></div>
+    <div class="legend"><span><i style="background:var(--shot)"></i>Atış</span><span><i style="background:var(--hit)"></i>İsabet</span><span>İşaretçiyi sürükle, boşluktan kaydır · düğmeler ms kaydırır</span></div>
+    <div class="wtools">
+      <button class="btn small" type="button" id="zOut" aria-label="Uzaklaş">−</button>
+      <button class="btn small" type="button" id="zIn" aria-label="Yakınlaş">+</button>
+      <button class="btn small" type="button" id="zAll">Tümü</button>
+      <button class="btn small" type="button" id="zBoth" title="Atış ve isabeti birlikte göster">İkisi</button>
+      <button class="btn small" type="button" id="zShot">Atış</button>
+      <button class="btn small" type="button" id="zHit">İsabet</button>
+    </div>
+    <input class="scroll" id="vs" type="range" min="0" max="1000" step="1" value="0" aria-label="Kayıtta gezin">
+
+    <div class="shotrow">
+      <div class="shots" id="shotChips" role="group" aria-label="Atışlar"><span class="hint">Atış yok</span></div>
+      <button class="chip add" id="addShot" type="button" aria-label="Atış ekle"><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"></path></svg></button>
+      <button class="chip add" id="delShot" type="button" aria-label="Seçili atışı sil" disabled=""><svg viewBox="0 0 24 24"><path d="M4 7h16M10 11v6M14 11v6M6 7l1 12h10l1-12M9 7V4h6v3"></path></svg></button>
+    </div>
+
+    <div class="marks">
+      <div class="mk">
+        <div class="mkl"><b><i style="background:var(--shot)"></i>Atış işareti</b><span class="t" id="mkTs">–</span></div>
+        <div class="row" data-mk="ts">
+          <button class="btn small" type="button" data-d="-0.001" disabled="">−1</button>
+          <button class="btn small" type="button" data-d="-0.0001" disabled="">−.1</button>
+          <button class="btn small" type="button" data-d="0.0001" disabled="">+.1</button>
+          <button class="btn small" type="button" data-d="0.001" disabled="">+1</button>
+        </div>
+      </div>
+      <div class="mk">
+        <div class="mkl"><b><i style="background:var(--hit)"></i>İsabet işareti</b><span class="t" id="mkTi">–</span></div>
+        <div class="row" data-mk="ti">
+          <button class="btn small" type="button" data-d="-0.001" disabled="">−1</button>
+          <button class="btn small" type="button" data-d="-0.0001" disabled="">−.1</button>
+          <button class="btn small" type="button" data-d="0.0001" disabled="">+.1</button>
+          <button class="btn small" type="button" data-d="0.001" disabled="">+1</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="warns" id="warns"><p>Henüz atış seçilmedi.</p></div>
+    <details class="fold" id="evBox" hidden="">
+      <summary>Kayıtta bulunan sesler <span class="cnt" id="evCount"></span></summary>
+      <ul class="evl" id="evList"></ul>
+      <p class="hint" id="evHint"></p>
+    </details>
+  </section>
+
+  <!-- SONUÇ -->
+  <section class="pane" id="p-sonuc" aria-label="Sonuç">
+    <div class="shead"><h2 class="sh">Seri</h2></div>
+    <dl class="stats" id="stats"></dl>
+    <p class="hint" id="statsHint"></p>
+    <div class="shead"><h2 class="sh">Atış listesi</h2>
+      <div class="bar"><button class="btn small" type="button" id="rescan">Yeniden tara</button><button class="btn small" type="button" id="copyBtn">Kopyala</button><button class="btn small" type="button" id="clearBtn">Temizle</button></div>
+    </div>
+    <div class="tw"><table>
+      <thead><tr><th>#</th><th>Kayıt</th><th>fps</th><th>m/s</th><th>J</th><th>Dahil</th></tr></thead>
+      <tbody id="tb"></tbody>
+    </table></div>
+    <p class="empty" id="emptyMsg">Henüz atış yok. Bir ses kaydı yükleyin.</p>
+    <details class="fold" open="">
+      <summary>Seçili atışın ayrıntıları</summary>
+      <dl class="facts">
+        <div><dt>İki ses arası (Δt)</dt><dd id="fDt">–</dd></div>
+        <div><dt>Ses yolu düzeltmesi</dt><dd id="fLag">–</dd></div>
+        <div><dt>Saçma uçuş süresi</dt><dd id="fT">–</dd></div>
+        <div><dt>Ses hızı</dt><dd id="fC">–</dd></div>
+        <div><dt>Ortalama hız (ölçülen)</dt><dd id="fAvg">–</dd></div>
+        <div><dt>Hedefe varış (tahmini)</dt><dd id="fEnd">–</dd></div>
+        <div><dt>Çıkış enerjisi (tahmini)</dt><dd id="fE0">–</dd></div>
+        <div><dt>Hedefte enerji (tahmini)</dt><dd id="fEt">–</dd></div>
+        <div><dt>Çıkış momentumu</dt><dd id="fP">–</dd></div>
+        <div><dt id="fCdLab">Cd · BC</dt><dd id="fCd">–</dd></div>
+        <div><dt>Belirsizlik</dt><dd id="fUnc">–</dd></div>
+      </dl>
+      <p class="hint" id="uncHint" style="margin-top:10px"></p>
+    </details>
+  </section>
+
+  <!-- AYAR -->
+  <section class="pane" id="p-ayar" hidden="" aria-label="Ayar">
+    <div class="seg wide" role="group" aria-label="Ayar grupları">
+      <button class="segb" type="button" data-sub="temel" aria-pressed="true">Temel</button>
+      <button class="segb" type="button" data-sub="sacma" aria-pressed="false">Saçma</button>
+      <button class="segb" type="button" data-sub="telefon" aria-pressed="false">Telefon</button>
+      <button class="segb" type="button" data-sub="algi" aria-pressed="false">Algılama</button>
+    </div>
+
+    <div class="sub" id="s-temel">
+      <div class="field">
+        <div class="fh"><label for="dist">Hedef mesafesi</label>
+          <span class="num"><input id="distN" type="number" min="5" max="150" step="0.5" inputmode="decimal" aria-label="Mesafe, metre"> m</span>
+          <button class="info" type="button" aria-expanded="false" aria-label="Açıklama">i</button></div>
+        <input id="dist" type="range" min="5" max="150" step="0.5">
+        <p class="hint" id="distHint">Uçuş yaklaşık 125 ms sürer; işaretçi 1 ms kayarsa hız %0,8 oynar. Namlu hızı için 10-20 m uygun. Mesafedeki 5 cm hata hızda yaklaşık %0,2 hata yapar; şeritle ölçün.</p>
+      </div>
+      <div class="field">
+        <div class="fh"><label for="grN">Saçma ağırlığı</label>
+          <span class="num"><input id="grN" type="number" min="5" max="50" step="0.01" inputmode="decimal"> gr</span>
+          <button class="info" type="button" aria-expanded="false" aria-label="Açıklama">i</button></div>
+        <div class="chips g4" id="grChips" role="group" aria-label="Hazır saçma ağırlıkları">
+          <button class="chip" type="button" data-gr="10" aria-pressed="false">10</button>
+          <button class="chip" type="button" data-gr="10.5" aria-pressed="false">10,5</button>
+          <button class="chip" type="button" data-gr="12" aria-pressed="false">12</button>
+          <button class="chip" type="button" data-gr="14.3" aria-pressed="false">14,3</button>
+          <button class="chip" type="button" data-gr="16" aria-pressed="false">16</button>
+          <button class="chip" type="button" data-gr="18.13" aria-pressed="true">18,13</button>
+          <button class="chip" type="button" data-gr="21" aria-pressed="false">21</button>
+          <button class="chip" type="button" data-gr="25" aria-pressed="false">25</button>
+        </div>
+        <p class="hint" id="grHint">1,175 gram · en az 5 grain</p>
+      </div>
+      <div class="field">
+        <div class="fh"><span class="lbl" id="diaLbl">Kalibre</span>
+          <button class="info" type="button" aria-expanded="false" aria-label="Açıklama">i</button></div>
+        <div class="chips g3" id="diaChips" role="group" aria-labelledby="diaLbl">
+          <button class="chip" type="button" data-dia="4.5" aria-pressed="false">4,5 mm</button>
+          <button class="chip" type="button" data-dia="5.5" aria-pressed="true">5,5 mm</button>
+          <button class="chip" type="button" data-dia="6.35" aria-pressed="false">6,35 mm</button>
+        </div>
+        <p class="hint" id="diaHint">Tahmin: ortalama hız çıkış hızından yaklaşık %6,4 düşük, hedefe varışta saçma %12 yavaşlamış.</p>
+      </div>
+      <div class="field">
+        <div class="fh"><label for="temp">Hava sıcaklığı</label>
+          <span class="num"><input id="tempN" type="number" min="-10" max="45" step="1" inputmode="numeric" aria-label="Sıcaklık, derece"> °C</span>
+          <button class="info" type="button" aria-expanded="false" aria-label="Açıklama">i</button></div>
+        <input id="temp" type="range" min="-10" max="45" step="1">
+        <p class="hint" id="tempHint">Ses hızı 342,0 m/s · yoğunluk 1,2124 kg/m³</p>
+        <div class="row2"><button class="btn grow" type="button" id="wxBtn">İnternetten havayı al</button></div>
+        <p class="hint" id="wxHint">Konum izni istenir; sıcaklık, basınç ve nem Open-Meteo’dan alınır. Manuel girmek de olur.</p>
+      </div>
+    </div>
+
+    <div class="sub" id="s-sacma" hidden="">
+      <div class="field">
+        <div class="fh"><span class="lbl" id="formLbl">Saçma biçimi</span>
+          <button class="info" type="button" aria-expanded="false" aria-label="Açıklama">i</button></div>
+        <div class="chips g2" id="formChips" role="group" aria-labelledby="formLbl">
+          <button class="chip" type="button" data-form="dome" aria-pressed="true">Kubbe</button>
+          <button class="chip" type="button" data-form="flat" aria-pressed="false">Düz (wadcutter)</button>
+          <button class="chip" type="button" data-form="point" aria-pressed="false">Sivri</button>
+          <button class="chip" type="button" data-form="hollow" aria-pressed="false">İçi boş</button>
+        </div>
+        <p class="hint">Biçim yalnızca yaklaşık bir başlangıç Cd değeri seçer. Üretici BC'sini biliyorsanız aşağıya girin, Cd ondan hesaplanır.</p>
+      </div>
+      <div class="field">
+        <div class="fh"><span class="lbl" id="dragLbl">Sürükleme modeli</span>
+          <button class="info" type="button" aria-expanded="false" aria-label="Açıklama">i</button></div>
+        <div class="chips g2" id="dragChips" role="group" aria-labelledby="dragLbl">
+          <button class="chip" type="button" data-drag="G1" aria-pressed="false">G1</button>
+          <button class="chip" type="button" data-drag="GA" aria-pressed="true">GA (diabolo)</button>
+        </div>
+        <p class="hint">BC hangi modele aitse onu seçin. Kutu üstündeki BC genelde G1'dir; GA BC'si farklı bir sayıdır, karıştırmayın. GA: ChairGun diabolo tablosu (0–3,6 Mach).</p>
+      </div>
+      <div class="field">
+        <div class="fh"><label for="bcN">Balistik katsayı (BC, <span id="bcModel">GA</span>)</label>
+          <span class="num"><input id="bcN" type="number" min="0" max="0.5" step="0.001" inputmode="decimal" placeholder="yok"></span>
+          <button class="info" type="button" aria-expanded="false" aria-label="Açıklama">i</button></div>
+        <p class="hint" id="bcHint">Kesit yoğunluğu (SD) 0,055 lb/in² · form faktörü i = 1,67 · Cd 0,36 (v ≈ 250 m/s, GA) · BC (GA) 0,033.</p>
+      </div>
+      <div class="field">
+        <div class="fh"><label for="cd">Sürtünme katsayısı (Cd)</label><span class="val" id="cdV">0,36 (BC'den)</span>
+          <button class="info" type="button" aria-expanded="false" aria-label="Açıklama">i</button></div>
+        <input id="cd" type="range" min="25" max="70" step="1" disabled="">
+        <p class="hint">Namlu hızı tahmininde kullanılır. Gerçek krono ölçümünüz varsa, tahmin ona yaklaşana kadar ayarlayın. BC girdiyseniz bu ayar kullanılmaz.</p>
+      </div>
+    </div>
+
+    <div class="sub" id="s-telefon" hidden="">
+      <div class="field">
+        <div class="fh"><span class="lbl" id="posLbl">Telefonun konumu</span><span class="val" id="posVal">ses payı 87,7 ms</span></div>
+        <div class="chips g3" id="pmChips" role="group" aria-labelledby="posLbl">
+          <button class="chip txt" type="button" data-pm="line" aria-pressed="true">Atıcının arkasında</button>
+          <button class="chip txt" type="button" data-pm="along" aria-pressed="false">Hat üzerinde ileride</button>
+          <button class="chip txt" type="button" data-pm="tape" aria-pressed="false">Şeritle ölçtüm</button>
+        </div>
+        <svg id="sch" viewBox="-8 0 316 62" role="img" aria-label="Atıcı, telefon ve hedefin konumu">
+          <line class="ln" x1="44" y1="34" x2="276" y2="34"></line>
+          <circle class="fix" cx="44" cy="34" r="5"></circle>
+          <rect class="fix" x="272" y="25" width="8" height="18" rx="1"></rect>
+          <text x="44" y="58" text-anchor="middle">Atıcı</text>
+          <text x="276" y="58" text-anchor="middle">Hedef</text>
+          <g id="schPhone" transform="translate(12,0)"><rect class="ph" x="-5" y="22" width="10" height="16" rx="2"></rect><text x="0" y="14" text-anchor="middle" style="fill:var(--ink)">Telefon</text></g>
+        </svg>
+        <div id="pmAlong" hidden="">
+          <input id="pos" type="range" min="0" max="30" step="0.5" aria-label="Telefonun namludan uzaklığı, metre">
+          <div class="chips g3" id="posChips" role="group" aria-label="Telefon konumu kısayolları" style="margin-top:6px">
+            <button class="chip txt" type="button" data-pf="0" aria-pressed="false">Namlu hizası</button>
+            <button class="chip txt" type="button" data-pf="0.5" aria-pressed="false">Ortası</button>
+            <button class="chip txt" type="button" data-pf="1" aria-pressed="false">Hedef hizası</button>
+          </div>
+        </div>
+        <div id="pmTape" hidden="">
+          <div class="fh"><label for="l1N">Telefon → namlu ağzı</label>
+            <span class="num"><input id="l1N" type="number" min="0" max="300" step="0.01" inputmode="decimal"> m</span></div>
+          <div class="fh"><label for="l2N">Telefon → hedef yüzeyi</label>
+            <span class="num"><input id="l2N" type="number" min="0" max="300" step="0.01" inputmode="decimal"> m</span></div>
+        </div>
+        <p class="hint" id="posHint">En doğru yöntem: telefon atış hattında, namlunun en az 1 m arkasında. Ses payı tam D/c olur; arkada ne kadar durduğunuz fark etmez. Namlunun yanına koyarsanız her 10 cm yanal uzaklık yaklaşık 0,3 ms (≈3 fps) hata ekler.</p>
+      </div>
+    </div>
+
+    <div class="sub" id="s-algi" hidden="">
+      <div class="field">
+        <div class="fh"><label class="chk" for="filt"><input type="checkbox" id="filt"> Ses filtresi (gürültü bastırma)</label>
+          <button class="info" type="button" aria-expanded="false" aria-label="Açıklama">i</button></div>
+        <p class="hint">Kaydın en sessiz kısmından gürültünün frekans yapısını öğrenir ve gürültüyü her frekansta eşitler; atış sonrası kuyruk, rüzgâr ve uğultu içinde kalan zayıf isabet sesi daha net seçilir. Dalgada atış ve isabet dışı bölümler soluk görünür; "Filtreli dinle" yalnızca bu iki sesi çalar.</p>
+      </div>
+      <div class="field">
+        <div class="fh"><label for="lvl">İsabet sesi hassasiyeti</label><span class="val" id="lvlV">5 / 10</span>
+          <button class="info" type="button" aria-expanded="false" aria-label="Açıklama">i</button></div>
+        <input id="lvl" type="range" min="1" max="10" step="1">
+        <p class="hint">Yüksek değer daha sessiz isabet seslerini yakalar, ama gürültüyü de isabet sanabilir.</p>
+      </div>
+      <div class="field">
+        <div class="fh"><label for="shf">Atış eşiği</label><span class="val" id="shfV">%25</span>
+          <button class="info" type="button" aria-expanded="false" aria-label="Açıklama">i</button></div>
+        <input id="shf" type="range" min="10" max="70" step="5">
+        <p class="hint">Kaydın en yüksek sesinin yüzde kaçını geçen ses atış sayılsın.</p>
+      </div>
+      <div class="field">
+        <div class="fh"><label for="cap">İsabet sesi üst sınırı</label><span class="val" id="capV">kapalı</span>
+          <button class="info" type="button" aria-expanded="false" aria-label="Açıklama">i</button></div>
+        <input id="cap" type="range" min="10" max="100" step="5">
+        <p class="hint">Atış sesinin bu yüzdesinden güçlü sesler yankı sayılıp elenir. 100 = kapalı (varsayılan). Bastırıcılı tüfekte atış sesi zayıf kalır, metal hedefin sesi atışın üçte biri kadar güçlü gelebilir; bu yüzden kapalı bırakın. Yankı koruması asıl olarak hız sınırından gelir.</p>
+      </div>
+      <div class="field">
+        <div class="fh"><span class="lbl" id="fLbl">Aranacak hız aralığı</span>
+          <span class="num"><input id="fminN" type="number" min="50" max="2000" step="10" inputmode="numeric" aria-labelledby="fLbl"> – <input id="fmaxN" type="number" min="100" max="3000" step="10" inputmode="numeric" aria-labelledby="fLbl"> fps</span>
+          <button class="info" type="button" aria-expanded="false" aria-label="Açıklama">i</button></div>
+        <p class="hint" id="fHint">İsabet sesi yalnızca bu hızlara uyan zaman aralığında aranır. Aralığı daraltmak (ör. 600-1000) yanlış eşleşmeyi azaltır. Ayrıca ortalama hız ses hızının %96'sını geçemez (yankı koruması): bundan hızlı çıkan ses yankı sayılır.</p>
+      </div>
+      <div class="field">
+        <div class="fh"><label for="trig">Canlı dinleme tetik seviyesi</label><span class="val" id="trigV">%25</span>
+          <button class="info" type="button" aria-expanded="false" aria-label="Açıklama">i</button></div>
+        <input id="trig" type="range" min="5" max="80" step="5">
+        <p class="hint">Mikrofon bu seviyeyi geçen sesi atış sayıp kaydı başlatır. Çevre gürültüsü tetikliyorsa artırın.</p>
+      </div>
+      <div class="field">
+        <div class="fh"><span class="lbl">Araçlar</span></div>
+        <div class="row2"><button class="btn grow" type="button" id="testBtn">Kendini sına</button><button class="btn grow" type="button" id="resetBtn">Ayarları sıfırla</button></div>
+        <ul class="diag" id="diag" hidden=""></ul>
+      </div>
+    </div>
+  </section>
+
+</main>
+
+<div class="toast" id="toast" role="status" hidden=""></div>
+
+<nav class="tabbar" aria-label="Bölümler" style=""><div class="shell tb-in">
+  <button class="tab" type="button" data-tab="canli"><span class="ic"><svg viewBox="0 0 24 24"><rect x="9" y="3" width="6" height="11" rx="3"></rect><path d="M5 11a7 7 0 0 0 14 0M12 18v3"></path></svg></span><span class="lb">Canlı</span></button>
+  <button class="tab" type="button" data-tab="olc"><span class="ic"><svg viewBox="0 0 24 24"><path d="M2 12h3l2-6 3 12 3-9 2 5 2-2h5"></path></svg></span><span class="lb">Kayıt</span></button>
+  <button class="tab" type="button" data-tab="sonuc" aria-current="true"><span class="ic"><svg viewBox="0 0 24 24"><path d="M5 20V11M12 20V4M19 20v-6"></path></svg></span><span class="lb">Sonuç</span></button>
+  <button class="tab" type="button" data-tab="ayar"><span class="ic"><svg viewBox="0 0 24 24"><path d="M4 7h9M18 7h2M4 17h2M11 17h9"></path><circle cx="15.5" cy="7" r="2.3"></circle><circle cx="8.5" cy="17" r="2.3"></circle></svg></span><span class="lb">Ayar</span></button>
+</div></nav>
+
+<script>
+// ==CORE==
+var G2KG = 0.00006479891, J2FTLB = 0.737562149;
+var M2FT = 3.280839895;
+function soundSpeed(T){ return 331.3 * Math.sqrt(1 + T / 273.15); }
+function airDensity(T, presHpa, hum){
+  const p = (isFinite(presHpa) ? presHpa : 1013.25) * 100, TK = T + 273.15;
+  const hh = isFinite(hum) ? Math.max(0, Math.min(100, hum)) : 0;
+  if (!(hh > 0)) return p / (287.05 * TK);
+  const es = 610.94 * Math.exp(17.625 * T / (T + 243.04)), pv = es * hh / 100, pd = p - pv;
+  return pd / (287.05 * TK) + pv / (461.5 * TK);
+}
+// Hız mesafeyle üstel azalır: v(x) = v0*exp(-k x), k = rho*Cd*A/(2m).
+// Uçuş süresi t = (exp(kD)-1)/(k v0), buradan v0 çözülür.
+// G1 standart sürtünme tablosu (Mach, Cd). Kaynak: yaygın G1 tablosu (g1.csv).
+var G1 = [[0, .2629], [.05, .2558], [.1, .2487], [.15, .2413], [.2, .2344], [.25, .2278], [.3, .2214], [.35, .2155], [.4, .2104], [.45, .2061],
+  [.5, .2032], [.55, .2020], [.6, .2034], [.7, .2165], [.725, .2230], [.75, .2313], [.775, .2417], [.8, .2546], [.825, .2706], [.85, .2901],
+  [.875, .3136], [.9, .3415], [.925, .3734], [.95, .4084], [.975, .4448], [1, .4805], [1.025, .5136], [1.05, .5427], [1.075, .5677],
+  [1.1, .5883], [1.125, .6053], [1.15, .6191], [1.2, .6393], [1.25, .6518]];
+function g1Cd(M){
+  if (!(M > 0)) return G1[0][1];
+  for (let i = 1; i < G1.length; i++){
+    if (M <= G1[i][0]){ const a = G1[i - 1], b = G1[i]; return a[1] + (b[1] - a[1]) * (M - a[0]) / (b[0] - a[0]); }
+  }
+  return G1[G1.length - 1][1];
+}
+// GA diabolo surtunme tablosu (Mach, Cd). Kaynak: ChairGun GA tablosu (airgunbbs, JungleShooter paylasimi; Strelok Pro custom drag profili).
+// Ilk sayi Cd, ikinci Mach olarak verilmisti; burada (Mach, Cd) duzenine cevrilmistir.
+var GA = [[0, .250], [.1, .235], [.2, .221], [.3, .207], [.4, .196], [.5, .189], [.6, .189], [.7, .202], [.8, .241], [.9, .329],
+  [1, .488], [1.1, .597], [1.2, .649], [1.3, .669], [1.4, .672], [1.5, .667], [1.6, .657], [1.7, .644], [1.8, .630],
+  [1.9, .616], [2, .602], [2.1, .589], [2.2, .577], [2.3, .566], [2.4, .556], [2.5, .548], [2.6, .540], [2.7, .534],
+  [2.8, .529], [2.9, .524], [3, .521], [3.1, .521], [3.2, .517], [3.3, .514], [3.4, .510], [3.5, .507], [3.6, .503]];
+function gaCd(M){
+  if (!(M > 0)) return GA[0][1];
+  for (let i = 1; i < GA.length; i++){
+    if (M <= GA[i][0]){ const a = GA[i - 1], b = GA[i]; return a[1] + (b[1] - a[1]) * (M - a[0]) / (b[0] - a[0]); }
+  }
+  return GA[GA.length - 1][1];
+}
+function refCd(drag, M){ return drag === 'GA' ? gaCd(M) : g1Cd(M); }
+// Kesit yoğunluğu SD (lb/in²): ağırlık (grain) / 7000 / çap² (inç).
+function sectionalDensity(gr, dia){ const d = dia / 25.4; return gr / 7000 / (d * d); }
+// Kullanilacak Cd. BC (secili modele gore, lb/in2) girildiyse Cd = (SD / BC) · Cd_ref(Mach); yoksa P.cd. v: ortalama hiz (m/s).
+function cdOf(P, v){
+  if (!(P.bc > 0)) return P.cd;
+  return sectionalDensity(P.gr, P.dia) / P.bc * refCd(P.drag || 'G1', (v > 0 ? v : 250) / soundSpeed(P.T));
+}
+function decayK(P, v){
+  const m = P.gr * G2KG, r = P.dia / 2000, A = Math.PI * r * r;
+  return airDensity(P.T, P.pres, P.hum) * cdOf(P, v) * A / (2 * m);
+}
+// BC girilince Cd hiza gore degisir, hiz mesafeyle tam ustel azalmaz: dv/dx = -rho·v·Cd_ref(Mach)·(SD/BC)·A/(2m).
+// Mesafe boyunca sayisal tumlev (orta nokta yontemi, ~0,5 m adim). Donus: ucus suresi ve varis hizi.
+function flyBC(P, v0){
+  const drag = P.drag || 'G1';
+  const c = soundSpeed(P.T), rho = airDensity(P.T, P.pres, P.hum), m = P.gr * G2KG, r = P.dia / 2000, A = Math.PI * r * r, ff = sectionalDensity(P.gr, P.dia) / P.bc;
+  const g = v => rho * ff * refCd(drag, v / c) * A / (2 * m) * v;
+  const n = Math.max(20, Math.ceil(P.D / 0.5)), h = P.D / n;
+  let v = v0, t = 0;
+  for (let i = 0; i < n; i++){
+    const vm = v - 0.5 * h * g(v);
+    if (!(vm > 1)) return { t: Infinity, vEnd: 0 };
+    t += h / vm; v -= h * g(vm);
+    if (!(v > 1)) return { t: Infinity, vEnd: 0 };
+  }
+  return { t, vEnd: v };
+}
+// Namlu hızı v0 (m/s) bilinen saçmanın D metredeki uçuş süresi.
+function flightTime(P, v0){
+  if (P.bc > 0) return flyBC(P, v0).t;
+  const k = decayK(P), kD = k * P.D;
+  return kD < 1e-9 ? P.D / v0 : Math.expm1(kD) / (k * v0);
+}
+// Ses payı (metre): isabet sesinin atış sesinden ne kadar daha uzun yol alıp telefona vardığı. dt = uçuş süresi + ses payı / c.
+// Telefon atış hattında namlunun arkasındaysa D; hat üzerinde namludan a metre ileride ise D - 2a;
+// şeritle ölçülmüşse L2 - L1 (telefon-hedef eksi telefon-namlu).
+function lagMeters(P){
+  if (P.L1 !== undefined && P.L1 !== null && P.L2 !== undefined && P.L2 !== null) return P.L2 - P.L1;
+  return P.D - 2 * (P.a || 0);
+}
+function calc(dt, P){
+  const c = soundSpeed(P.T);
+  const lag = lagMeters(P) / c;
+  const t = dt - lag;
+  if (!(t > 0) || !isFinite(t)) return { c, lag, t, v: NaN, v0: NaN, vEnd: NaN, fps: NaN, fps0: NaN, E: NaN, E0: NaN, ok: false };
+  const v = P.D / t;
+  let k = 0, v0, vEnd;
+  if (P.bc > 0 && P.dia){
+    // BC: ölçülen uçuş süresini veren namlu hızını bul (süre hız arttıkça azalır; ikiye bölme)
+    let lo = v, hi = v * 4;
+    for (let i = 0; i < 40; i++){ const mid = (lo + hi) / 2; if (flyBC(P, mid).t > t) lo = mid; else hi = mid; }
+    v0 = (lo + hi) / 2; vEnd = flyBC(P, v0).vEnd;
+  } else {
+    k = (P.dia && P.cd) ? decayK(P) : 0;
+    const kD = k * P.D;
+    v0 = kD < 1e-6 ? v : (Math.exp(kD) - 1) / (k * t);
+    vEnd = v0 * Math.exp(-kD);
+  }
+  const en = u => 0.5 * P.gr * G2KG * u * u;
+  const cdE = P.dia ? cdOf(P, v) : NaN, sd = P.dia ? sectionalDensity(P.gr, P.dia) : NaN, bcE = P.bc > 0 ? P.bc : (cdE > 0 ? sd * refCd(P.drag || 'G1', v / c) / cdE : NaN);
+  return { c, lag, t, v, v0, vEnd, k, fps: v * M2FT, fps0: v0 * M2FT, E: en(v), E0: en(v0), Et: en(vEnd), p0: P.gr * G2KG * v0, cd: cdE, bc: bcE, sd, ok: true };
+}
+// Varsayılan hata payları: işaretçi ±0,4 ms, mesafe ±5 cm, Cd ±%25. Üçü bağımsız sayılıp karesel toplanır.
+var SIG_T = 0.0004, SIG_D = 0.05, CD_REL = 0.25, CD_REL_BC = 0.15;
+function uncertainty(dt, P, muzzle){
+  const base = calc(dt, P);
+  if (!base.ok) return null;
+  const pick = r => muzzle ? r.v0 : r.v;
+  const b = pick(base);
+  const half = (x, y) => (x.ok && y.ok) ? Math.abs(pick(x) - pick(y)) / 2 / b : 0;
+  const eT = half(calc(dt - SIG_T, P), calc(dt + SIG_T, P));
+  const eD = half(calc(dt, { ...P, D: P.D + SIG_D }), calc(dt, { ...P, D: P.D - SIG_D }));
+  const rel = P.bc > 0 ? CD_REL_BC : CD_REL;
+  const vary = f => P.bc > 0 ? { ...P, bc: P.bc / (1 + f) } : { ...P, cd: P.cd * (1 + f) };
+  const eC = muzzle ? half(calc(dt, vary(rel)), calc(dt, vary(-rel))) : 0;
+  return { eT, eD, eC, total: Math.sqrt(eT * eT + eD * eD + eC * eC) };
+}
+function envelope(x, sr, win){
+  const n = Math.max(1, Math.round(sr * win));
+  const m = Math.floor(x.length / n);
+  const e = new Float32Array(m);
+  for (let i = 0; i < m; i++){
+    let mx = 0; const s = i * n;
+    for (let j = 0; j < n; j++){ const v = Math.abs(x[s + j]); if (v > mx) mx = v; }
+    e[i] = mx;
+  }
+  return { e, n };
+}
+function median(arr){
+  if (!arr.length) return 0;
+  const a = Float32Array.from(arr).sort();
+  return a[a.length >> 1];
+}
+function refine(x, sr, w, n){
+  const start = Math.max(0, (w - 1) * n);
+  const end = Math.min(x.length, w * n + Math.round(0.01 * sr));
+  let pk = 0;
+  for (let i = w * n; i < end; i++){ const v = Math.abs(x[i]); if (v > pk) pk = v; }
+  const lim = 0.25 * pk;
+  for (let i = start; i < end; i++){ if (Math.abs(x[i]) >= lim) return i / sr; }
+  return (w * n) / sr;
+}
+function kFromLevel(level){ return 60 * Math.pow(0.05, (level - 1) / 9); }
+var SOUND_CAP = 0.96; // isabet için ortalama hız üst sınırı: ses hızının %96'sı. Bundan "hızlı" görünen ses, atışın yankısıdır.
+var LADDER = [{ k: 1, r: 2.5 }, { k: 0.4, r: 2.0 }, { k: 1 / 6, r: 1.6 }]; // eşik çarpanı, yerel zemin oranı (sıkıdan gevşeğe)
+// Yüksek geçiren süzgeç (1500 Hz, iki kademe). Rüzgâr ve uğultu gibi alçak frekanslı gürültüyü bastırır; metal hedefin "tık" sesi yüksek frekanslıdır.
+function highpass(x, sr, fc){
+  const rc = 1 / (2 * Math.PI * fc), a = rc / (rc + 1 / sr), n = x.length, y = new Float32Array(n);
+  let p1 = 0, q1 = 0, p2 = 0, q2 = 0;
+  for (let i = 0; i < n; i++){
+    const v = x[i];
+    p1 = a * (p1 + v - q1); q1 = v;
+    p2 = a * (p2 + p1 - q2); q2 = p1;
+    y[i] = p2;
+  }
+  return y;
+}
+// Gürültü beyazlatma: kaydın en sessiz ~0,2 sn'sinden AR(32) modeli çıkarılır; ters süzgeç gürültüyü her frekansta aynı düzeye getirir.
+// Böylece atış sonrası kuyruk, rüzgâr ve uğultu gibi renkli gürültü içinde kalan zayıf isabet sesi daha net seçilir.
+function quietRange(x, sr){
+  const blk = Math.max(1, Math.round(sr * 0.01)), nb = Math.floor(x.length / blk);
+  if (nb < 8) return [0, x.length];
+  const w = Math.min(20, nb - 2), en = new Float64Array(nb);
+  for (let i = 0; i < nb; i++){ let s = 0; for (let j = i * blk, e = j + blk; j < e; j++) s += x[j] * x[j]; en[i] = s; }
+  let acc = 0;
+  for (let i = 2; i < 2 + w; i++) acc += en[i];
+  let best = acc, bi = 2;
+  for (let i = 3; i + w <= nb; i++){ acc += en[i + w - 1] - en[i - 1]; if (acc < best){ best = acc; bi = i; } }
+  return [bi * blk, (bi + w) * blk];
+}
+function arFit(s, p){
+  const n = s.length, r = new Float64Array(p + 1);
+  for (let k = 0; k <= p; k++){ let t = 0; for (let i = 0; i + k < n; i++) t += s[i] * s[i + k]; r[k] = t; }
+  if (!(r[0] > 1e-18)) return null;
+  r[0] *= 1.0005;
+  const a = new Float64Array(p + 1), tmp = new Float64Array(p + 1); a[0] = 1; let err = r[0];
+  for (let i = 1; i <= p; i++){
+    let acc = r[i]; for (let j = 1; j < i; j++) acc += a[j] * r[i - j];
+    const k = -acc / err;
+    tmp.set(a); for (let j = 1; j < i; j++) a[j] = tmp[j] + k * tmp[i - j]; a[i] = k;
+    err *= 1 - k * k; if (!(err > 0)) return null;
+  }
+  return a;
+}
+function whiten(x, a){
+  const p = a.length - 1, n = x.length, y = new Float32Array(n);
+  for (let i = 0; i < n; i++){
+    let s = x[i]; const m = Math.min(p, i);
+    for (let j = 1; j <= m; j++) s += a[j] * x[i - j];
+    y[i] = s;
+  }
+  return y;
+}
+function prepare(x, sr, P){
+  const r = envelope(x, sr, 0.0005), xh = highpass(x, sr, 1500), q = envelope(xh, sr, 0.0005);
+  let pk = 0;
+  for (let i = 0; i < r.e.length; i++) if (r.e[i] > pk) pk = r.e[i];
+  const noise = median(r.e), noiseH = median(q.e);
+  const h = { e: r.e, eh: q.e, xh, n: r.n, dtw: r.n / sr, pk, noise, noiseH, thrShot: Math.max(pk * P.shotFrac, noise * 6, 1e-4) };
+  if (P.filt !== false){
+    const [a0, a1] = quietRange(x, sr), seg = x.subarray(a0, a1);
+    let mean = 0; for (let i = 0; i < seg.length; i++) mean += seg[i];
+    mean /= Math.max(1, seg.length);
+    const c = new Float32Array(seg.length); for (let i = 0; i < seg.length; i++) c[i] = seg[i] - mean;
+    const ar = arFit(c, 32);
+    if (ar){ h.xw = whiten(x, ar); const w = envelope(h.xw, sr, 0.0005); h.ew = w.e; h.noiseW = median(w.e); }
+  }
+  return h;
+}
+// Atıştan sonra azalan kuyruk/yankı seviyesi: önceki ~10 ms'nin ortancası (son 2 ms hariç).
+function localBg(e, b){
+  const s = Math.max(0, b - 24), t = b - 4;
+  return t - s >= 8 ? median(e.subarray(s, t)) : 0;
+}
+// Bir atıştan sonraki tüm ani yükselişleri (ses başlangıçlarını) bulur. dom: 'wh' (gürültüsü beyazlatılmış), 'hp' (süzgeçli) ya da 'raw' (ham).
+// rel: sesin atış sesine oranı (hep ham sinyalden). Hız ve şiddet kuralları gateOne'da uygulanır.
+function scanEvents(h, x, sr, ts, P, lv, dom){
+  const e = dom === 'wh' ? h.ew : dom === 'hp' ? h.eh : h.e, sig = dom === 'wh' ? h.xw : dom === 'hp' ? h.xh : x;
+  const noise = dom === 'wh' ? h.noiseW : dom === 'hp' ? h.noiseH : h.noise;
+  const c = soundSpeed(P.T), lagS = lagMeters(P) / c, vscan = Math.max((P.fmin || 150) / M2FT, 0.3 * c); // ortalama hızı ses hızının %30'unun altında saçma aranmaz (sonraki atışa taşmasın)
+  const bs = Math.max(0, Math.floor(ts / h.dtw));
+  let sp = 0;
+  for (let q = Math.max(0, bs - 2); q <= Math.min(h.e.length - 1, bs + 30); q++) if (h.e[q] > sp) sp = h.e[q];
+  const thr = Math.max(noise * (P.k || 15) * lv.k, noise * 3, 1e-6);
+  const w1 = Math.min(e.length - 1, Math.floor((ts + P.D / vscan + Math.max(0, lagS)) / h.dtw));
+  const out = [];
+  for (let b = Math.max(bs + 4, 5); b <= w1; b++){
+    const a = e[b];
+    if (a < thr) continue;
+    let prev = 0;
+    for (let q = b - 4; q < b; q++) if (e[q] > prev) prev = e[q];
+    if (prev >= 0.6 * a) continue;
+    if (a < lv.r * localBg(e, b)) continue;
+    let pk = 0, pr = 0;
+    for (let q = b; q < Math.min(e.length, b + 20); q++){ if (e[q] > pk) pk = e[q]; if (h.e[q] > pr) pr = h.e[q]; }
+    out.push({ t: refine(sig, sr, b, h.n), a, pk, snr: pk / noise, rel: sp > 0 ? pr / sp : 0 });
+    b += 9; // aynı sesin gövdesinden ikinci aday çıkmasın (5 ms)
+  }
+  return out;
+}
+// Eleme kuralları: (1) saçma sesten önce ses payı kadar geç gelemez ('ortam': ortam yankısı), (2) ortalama hız ses hızının %96'sını
+// geçemez ('hızlı': atışın hedeften yankısı), (3) aranan hız aralığı, (4) isteğe bağlı üst sınır: atış sesinin P.cap oranından güçlü olamaz ('güçlü').
+function gateInfo(P){
+  const c = soundSpeed(P.T);
+  return { c, lagS: lagMeters(P) / c, vmax: Math.min((P.fmax || 1400) / M2FT, SOUND_CAP * c), vmin: (P.fmin || 150) / M2FT };
+}
+function gateOne(ev, ts, P, g){
+  g = g || gateInfo(P);
+  const fl = ev.t - ts - g.lagS, v = fl > 0 ? P.D / fl : Infinity;
+  let why = '';
+  if (fl <= 0) why = 'ortam';
+  else if (v > g.vmax) why = 'hızlı';
+  else if (v < g.vmin) why = 'yavaş';
+  else if (P.cap && P.cap < 1 && ev.rel > P.cap) why = 'güçlü';
+  return { ...ev, fl, v, fps: v * M2FT, why };
+}
+// Eşiği sıkıdan gevşeğe indirir; her kademede önce gürültüsü beyazlatılmış, sonra süzgeçli, sonra ham sinyale bakar. weak = gevşek eşikle bulundu.
+// Uygun ilk adaydan sonraki 60 ms içindeki adaylar arasından, en güçlüsünün %25'inden zayıf olmayan ilk ses seçilir (güçlü bir isabetin hemen önündeki küçük çıtırtılar seçilmesin).
+function findHit(h, x, sr, ts, P){
+  const doms = h.ew && P.filt !== false ? ['wh', 'hp', 'raw'] : ['hp', 'raw'], g = gateInfo(P);
+  for (let i = 0; i < LADDER.length; i++){
+    for (const dom of doms){
+      const ok = scanEvents(h, x, sr, ts, P, LADDER[i], dom).map(q => gateOne(q, ts, P, g)).filter(q => !q.why);
+      if (ok.length){ const grp = ok.filter(q => q.t - ok[0].t <= 0.06), mx = Math.max(...grp.map(q => q.pk)); return { ti: grp.find(q => q.pk >= 0.25 * mx).t, weak: i > 0 }; }
+    }
+  }
+  return { ti: null, weak: false };
+}
+// Arayüzde "Kayıtta bulunan sesler" listesi: en güçlü 5 ses (ortam yankıları sayılıp atlanır).
+function listEvents(h, x, sr, ts, ti, P){
+  const dom = h.ew && P.filt !== false ? 'wh' : 'hp', g = gateInfo(P);
+  const all = scanEvents(h, x, sr, ts, P, LADDER[2], dom).map(q => gateOne(q, ts, P, g));
+  const ambient = all.filter(q => q.why === 'ortam').length;
+  const keep = all.filter(q => q.why !== 'ortam' && q.snr >= 6).sort((p, q) => q.pk - p.pk).slice(0, 5);
+  if (ti !== null && !keep.some(q => Math.abs(q.t - ti) < 0.002)) keep.push({ t: ti, rel: NaN, snr: NaN, pk: 0 });
+  keep.sort((p, q) => p.t - q.t);
+  return { evs: keep.map(q => ({ t: q.t, rel: q.rel, snr: q.snr })), ambient };
+}
+function detect(x, sr, P){
+  const h = prepare(x, sr, P), out = [], c = soundSpeed(P.T), lagS = lagMeters(P) / c, vlow = Math.max((P.fmin || 150) / M2FT, 0.3 * c);
+  let w = 0;
+  while (w < h.e.length){
+    while (w < h.e.length && h.e[w] < h.thrShot) w++;
+    if (w >= h.e.length) break;
+    const ts = refine(x, sr, w, h.n), f = findHit(h, x, sr, ts, P), L = listEvents(h, x, sr, ts, f.ti, P);
+    out.push({ ts, ti: f.ti, weak: f.weak, rej: [], evs: L.evs, ambient: L.ambient });
+    // Bu atışın isabeti, yankısı ve ortam sesleri bitmeden yeni atış aranmaz (isabet sesi de atış eşiğini aşabilir, özellikle bastırıcıda).
+    const after = Math.max((f.ti !== null ? f.ti : ts) + 0.25, ts + 1.1 * Math.max(0, P.D / c + lagS) + 0.05, ts + Math.max(0, lagS) + P.D / vlow);
+    w = Math.max(w + 1, Math.ceil(after / h.dtw));
+  }
+  return out;
+}
+// Yalnızca verilen aralıkları (s) bırakır, kalanını sessizleştirir; kenarlar 3 ms yumuşatılır. Her aralık kendi tepesine göre ölçeklenir (zayıf isabet duyulabilsin).
+function gated(x, sr, wins){
+  const y = new Float32Array(x.length), f = Math.max(1, Math.round(sr * 0.003));
+  wins.forEach(([a, b]) => {
+    const i0 = Math.max(0, Math.round(a * sr)), i1 = Math.min(x.length, Math.round(b * sr));
+    let pk = 0;
+    for (let i = i0; i < i1; i++){ const v = Math.abs(x[i]); if (v > pk) pk = v; }
+    const g = pk > 0 ? Math.min(100, 0.6 / pk) : 1;
+    for (let i = i0; i < i1; i++){
+      const u = Math.min(1, (i - i0 + 1) / f, (i1 - i) / f);
+      y[i] += x[i] * g * (0.5 - 0.5 * Math.cos(Math.PI * u));
+    }
+  });
+  return y;
+}
+function stats(vals){
+  const n = vals.length;
+  if (!n) return null;
+  const mean = vals.reduce((a, b) => a + b, 0) / n;
+  const sd = n > 1 ? Math.sqrt(vals.reduce((a, b) => a + (b - mean) * (b - mean), 0) / (n - 1)) : NaN;
+  const mn = Math.min(...vals), mx = Math.max(...vals);
+  return { n, mean, sd, mn, mx, es: mx - mn };
+}
+// Fizik modeliyle tutarlı sentetik kayıt ("Kendini sına" testi için). fpsList: namlu hızları (fps).
+function synthShots(D, fpsList, o){
+  o = o || {};
+  const sr = o.sr || 44100, T = o.T === undefined ? 20 : o.T, c = soundSpeed(T);
+  const PP = { T, gr: o.gr || 10.5, dia: o.dia || 4.5, cd: o.cd || 0.4, bc: o.bc || 0, drag: o.drag || 'G1', D };
+  const k = decayK(PP);
+  const lagM = o.lagM === undefined ? D : o.lagM, noise = o.noise === undefined ? 0.004 : o.noise, amp = o.hitAmp || 0.12;
+  const x = new Float32Array(Math.round(sr * (0.6 + 1.6 * fpsList.length)));
+  let seed = o.seed || 7;
+  const rnd = () => ((seed = (seed * 1664525 + 1013904223) >>> 0) / 4294967296) * 2 - 1;
+  for (let i = 0; i < x.length; i++) x[i] = rnd() * noise;
+  const truth = [];
+  let t0 = 0.4;
+  fpsList.forEach(fps => {
+    const flight = flightTime(PP, fps / M2FT), ts = t0, ti = t0 + flight + lagM / c;
+    const is = Math.round(ts * sr), ih = Math.round(ti * sr);
+    for (let j = 0; j < sr * 0.08 && is + j < x.length; j++) x[is + j] += rnd() * 0.8 * Math.exp(-j / (0.012 * sr));
+    if (o.echo){ const ie = Math.round((ts + (D + lagM) / c) * sr); for (let j = 0; j < sr * 0.1 && ie + j < x.length; j++) x[ie + j] += rnd() * 0.8 * o.echo * Math.exp(-j / (0.02 * sr)); }
+    for (let j = 0; j < sr * 0.12 && ih + j < x.length; j++) x[ih + j] += (amp * Math.sin(2 * Math.PI * 3000 * j / sr) + rnd() * amp * 0.4) * Math.exp(-j / (0.02 * sr));
+    truth.push({ ts, ti, fps });
+    t0 += 1.6;
+  });
+  return { x, sr, truth };
+}
+// 16 bit mono WAV (tepe 0,8'e ölçeklenir).
+function encodeWav(x, sr){
+  const n = x.length, buf = new ArrayBuffer(44 + n * 2), v = new DataView(buf);
+  const str = (o, s) => { for (let i = 0; i < s.length; i++) v.setUint8(o + i, s.charCodeAt(i)); };
+  str(0, 'RIFF'); v.setUint32(4, 36 + n * 2, true); str(8, 'WAVEfmt ');
+  v.setUint32(16, 16, true); v.setUint16(20, 1, true); v.setUint16(22, 1, true);
+  v.setUint32(24, sr, true); v.setUint32(28, sr * 2, true); v.setUint16(32, 2, true); v.setUint16(34, 16, true);
+  str(36, 'data'); v.setUint32(40, n * 2, true);
+  let pk = 0;
+  for (let i = 0; i < n; i++){ const a = Math.abs(x[i]); if (a > pk) pk = a; }
+  const g = pk > 0 ? 0.8 / pk : 1;
+  for (let i = 0; i < n; i++) v.setInt16(44 + i * 2, Math.max(-32768, Math.min(32767, Math.round(x[i] * g * 32767))), true);
+  return buf;
+}
+// İki mikrofonlu (stereo) kayıtta kanallar arasında ~0,25 ms gecikme olur; düz ortalama kısa sesleri zayıflatır.
+// Kanallar en yüksek sesin ilintisine göre (±1,5 ms) hizalanıp toplanır.
+function mixChannels(chs, sr){
+  const m = chs.length, n = chs[0].length;
+  if (m === 1) return chs[0];
+  const L = chs[0], R = chs[1];
+  let pk = 0, pi = 0;
+  for (let i = 0; i < n; i++){ const v = Math.abs(L[i]) + Math.abs(R[i]); if (v > pk){ pk = v; pi = i; } }
+  const w = Math.round(sr * 0.02), a = Math.max(0, pi - (w >> 1)), b = Math.min(n, a + w), maxLag = Math.round(sr * 0.0015);
+  let e1 = 0, e2 = 0;
+  for (let i = a; i < b; i++){ e1 += L[i] * L[i]; e2 += R[i] * R[i]; }
+  let best = 0, bl = 0;
+  for (let l = -maxLag; l <= maxLag; l++){
+    let s = 0;
+    for (let i = Math.max(a, -l); i < Math.min(b, n - l); i++) s += L[i] * R[i + l];
+    if (Math.abs(s) > Math.abs(best)){ best = s; bl = l; }
+  }
+  const corr = best / Math.sqrt(e1 * e2 + 1e-20), ok = Math.abs(corr) > 0.3, lag = ok ? bl : 0, sg = ok && corr < 0 ? -1 : 1;
+  const out = new Float32Array(n);
+  for (let i = 0; i < n; i++){ const j = i + lag; out[i] = (L[i] + (j >= 0 && j < n ? sg * R[j] : 0)) / 2; }
+  if (m > 2){ for (let c = 2; c < m; c++) for (let i = 0; i < n; i++) out[i] += chs[c][i] / m; }
+  return out;
+}
+// WAV dosyasını doğrudan okur (8/16/24/32 bit tamsayı, 32/64 bit gerçek, RF64; çok kanallıda kanallar hizalanıp toplanır). Okunamazsa null.
+function parseWav(buf){
+  if (buf.byteLength < 44) return null;
+  const v = new DataView(buf), tag4 = o => v.getUint32(o, false);
+  if ((tag4(0) !== 0x52494646 && tag4(0) !== 0x52463634) || tag4(8) !== 0x57415645) return null;
+  let p = 12, fmt = null, off = -1, len = 0;
+  while (p + 8 <= buf.byteLength){
+    const id = tag4(p), size = v.getUint32(p + 4, true);
+    if (id === 0x666d7420 && p + 24 <= buf.byteLength){
+      fmt = { tag: v.getUint16(p + 8, true), ch: v.getUint16(p + 10, true), sr: v.getUint32(p + 12, true), bits: v.getUint16(p + 22, true) };
+      if (fmt.tag === 0xFFFE && size >= 26 && p + 34 <= buf.byteLength) fmt.tag = v.getUint16(p + 32, true);
+    } else if (id === 0x64617461){
+      off = p + 8; len = (size === 0xFFFFFFFF || off + size > buf.byteLength) ? buf.byteLength - off : size; break;
+    }
+    p += 8 + size + (size & 1);
+  }
+  if (!fmt || off < 0 || !fmt.ch || !fmt.sr) return null;
+  const by = fmt.bits >> 3, fr = Math.floor(len / (by * fmt.ch)), isF = fmt.tag === 3, isP = fmt.tag === 1;
+  if (fr <= 0 || !((isP && by >= 1 && by <= 4) || (isF && (by === 4 || by === 8)))) return null;
+  const chs = [];
+  for (let c = 0; c < fmt.ch; c++) chs.push(new Float32Array(fr));
+  for (let i = 0; i < fr; i++){
+    for (let c = 0; c < fmt.ch; c++){
+      const o = off + (i * fmt.ch + c) * by;
+      let a;
+      if (isF) a = by === 4 ? v.getFloat32(o, true) : v.getFloat64(o, true);
+      else if (by === 1) a = (v.getUint8(o) - 128) / 128;
+      else if (by === 2) a = v.getInt16(o, true) / 32768;
+      else if (by === 3){ let t = v.getUint8(o) | (v.getUint8(o + 1) << 8) | (v.getUint8(o + 2) << 16); if (t & 0x800000) t -= 0x1000000; a = t / 8388608; }
+      else a = v.getInt32(o, true) / 2147483648;
+      chs[c][i] = a;
+    }
+  }
+  return { x: mixChannels(chs, fmt.sr), sr: fmt.sr };
+}
+// ==/CORE==
+
+var $ = id => document.getElementById(id);
+var nf = (x, d = 0) => Number.isFinite(x) ? x.toLocaleString('tr-TR', { minimumFractionDigits: d, maximumFractionDigits: d }) : '–';
+var KEY = 'ses-krono-ayar-v2';
+var dv = r => S.mode === 'muzzle' ? { fps: r.fps0, v: r.v0, E: r.E0 } : { fps: r.fps, v: r.v, E: r.E };
+
+// pm: telefon konumu. line = atış hattında namlunun arkasında (ses payı D/c), along = hat üzerinde namludan pf*D ileride, tape = şeritle ölçülen L1/L2.
+var S = {
+  D: 15, pm: 'line', pf: 0, L1: 1, L2: 16, T: 20, gr: 10.5, dia: 4.5, cd: 0.4, bc: 0, drag: 'GA', form: 'dome', pres: 1013.25, hum: 0, wxLat: null, wxLon: null, wxTime: 0,
+  mode: 'muzzle', shotFrac: 0.25, level: 5, trig: 0.2, fmin: 150, fmax: 1400, cap: 1, filt: true, speak: true, auto: true,
+  clips: [], shots: [], sel: null, view: { t0: 0, t1: 1 }, live: null, liveN: 0
+};
+var A = () => S.pm === 'along' ? S.pf * S.D : 0;
+var geo = () => S.pm === 'tape' ? { L1: S.L1, L2: S.L2 } : { a: A() };
+var P = () => ({ D: S.D, ...geo(), T: S.T, gr: S.gr, dia: S.dia, cd: S.cd, bc: S.bc, drag: S.drag, pres: S.pres, hum: S.hum });
+// Saçma biçimine göre yaklaşık başlangıç Cd değerleri (kesin değil; BC biliniyorsa onu girin).
+var FORM_CD = { dome: 0.40, flat: 0.46, point: 0.36, hollow: 0.43 };
+var DP = () => ({ D: S.D, ...geo(), T: S.T, shotFrac: S.shotFrac, k: kFromLevel(S.level), fmin: S.fmin, fmax: S.fmax, cap: S.cap, filt: S.filt });
+
+function save(){
+  try { localStorage.setItem(KEY, JSON.stringify({ D: S.D, pm: S.pm, pf: S.pf, L1: S.L1, L2: S.L2, T: S.T, gr: S.gr, dia: S.dia, cd: S.cd, bc: S.bc, drag: S.drag, form: S.form, pres: S.pres, hum: S.hum, wxLat: S.wxLat, wxLon: S.wxLon, wxTime: S.wxTime, mode: S.mode, level: S.level, shotFrac: S.shotFrac, trig: S.trig, fmin: S.fmin, fmax: S.fmax, cap: S.cap, filt: S.filt, speak: S.speak, auto: S.auto, v: 6 })); } catch (e) {}
+}
+function load(){
+  try {
+    const j = JSON.parse(localStorage.getItem(KEY) || 'null');
+    if (j){
+      for (const k of ['D', 'pf', 'L1', 'L2', 'T', 'gr', 'dia', 'cd', 'bc', 'pres', 'hum', 'level', 'shotFrac', 'trig', 'fmin', 'fmax', 'cap']) if (typeof j[k] === 'number' && isFinite(j[k])) S[k] = j[k];
+      if (j.drag === 'G1' || j.drag === 'GA') S.drag = j.drag;
+      else if (j && j.v !== 6) S.drag = 'G1'; // eski kayitlar G1 BC kullaniyordu, davranis korunur
+      if (typeof j.wxLat === 'number' && isFinite(j.wxLat)) S.wxLat = j.wxLat;
+      if (typeof j.wxLon === 'number' && isFinite(j.wxLon)) S.wxLon = j.wxLon;
+      if (typeof j.wxTime === 'number' && isFinite(j.wxTime)) S.wxTime = j.wxTime;
+      if (!(S.pres >= 800 && S.pres <= 1100)) S.pres = 1013.25;
+      if (!(S.hum >= 0 && S.hum <= 100)) S.hum = 0;
+      if (j.mode === 'avg' || j.mode === 'muzzle') S.mode = j.mode;
+      if (j.pm === 'line' || j.pm === 'along' || j.pm === 'tape') S.pm = j.pm;
+      if (typeof j.form === 'string') S.form = j.form;
+      if (!['dome', 'flat', 'point', 'hollow', ''].includes(S.form)) S.form = 'dome';
+      if (!(S.bc === 0 || (S.bc >= 0.005 && S.bc <= 0.5))) S.bc = 0;
+      S.gr = Math.max(5, Math.min(50, S.gr));
+      if (![4.5, 5.5, 6.35].some(d => Math.abs(d - S.dia) < 0.005)) S.dia = [4.5, 5.5, 6.35].reduce((a, b) => Math.abs(b - S.dia) <= Math.abs(a - S.dia) ? b : a);
+      if (S.fmax === 1050) S.fmax = 1400;
+      if (!(S.cap >= 0.1 && S.cap <= 1)) S.cap = 1;
+      if (!(j.v >= 5) && Math.abs(S.cap - 0.25) < 1e-9) S.cap = 1; // eski varsayılan %25: bastırıcılı tüfekte gerçek isabeti eliyordu
+      if (typeof j.filt === 'boolean') S.filt = j.filt;
+    if (typeof j.speak === 'boolean') S.speak = j.speak;
+    if (typeof j.auto === 'boolean') S.auto = j.auto;
+      if (!(S.fmin >= 50 && S.fmax <= 3000 && S.fmin < S.fmax)){ S.fmin = 150; S.fmax = 1400; }
+    }
+  } catch (e) {}
+}
+
+/* ---------- Atış geçmişi (kalıcılık) ---------- */
+// Ayarlar localStorage'da saklanıyordu ama atışlar yalnızca bellekteydi; sayfa kapanınca liste boşalıyordu.
+// Artık her atış parametre anlık görüntüsüyle (P) saklanır; ses verisi olmadan sonuç listesi geri yüklenir.
+// Klipsiz (geçmiş) atışlar donmuş parametreleriyle hesaplanır, klipli atışlar güncel ayarla (eski davranış).
+var HIST_KEY = 'ses-krono-atislar-v1', _histSig = '';
+function snapP(){
+  const p = P();
+  return { D: p.D, T: p.T, gr: p.gr, dia: p.dia, cd: p.cd, bc: p.bc, drag: p.drag, pres: p.pres, hum: p.hum,
+    a: p.a !== undefined ? p.a : null, L1: p.L1 !== undefined ? p.L1 : null, L2: p.L2 !== undefined ? p.L2 : null };
+}
+function persistShots(){
+  try {
+    const rows = S.shots.slice(-200).map(s => ({ ts: s.ts, ti: s.ti, weak: !!s.weak, off: !!s.off, n: s.clip ? s.clip.name : (s.name || ''), P: s.clip ? snapP() : (s.P || snapP()) }));
+    const j = JSON.stringify(rows);
+    if (j !== _histSig){ _histSig = j; localStorage.setItem(HIST_KEY, j); }
+  } catch (e) {}
+}
+function restoreShots(){
+  try {
+    const rows = JSON.parse(localStorage.getItem(HIST_KEY) || '[]');
+    if (!Array.isArray(rows)) return;
+    rows.slice(-200).forEach(r => {
+      if (!isFinite(r.ts) || !(r.ti === null || isFinite(r.ti)) || !r.P) return;
+      S.shots.push({ clip: null, ts: r.ts, ti: r.ti, weak: !!r.weak, off: !!r.off, evs: [], ambient: 0, P: r.P, name: typeof r.n === 'string' ? r.n : '' });
+    });
+    sortShots();
+  } catch (e) {}
+}
+// Aynı kayıt yeniden açılınca geçmişteki eşleri kaldırılır, "dahil" işareti yeni atışa geçer.
+// Adı saklanmamış eski kayıtlarda hem atış hem isabet zamanı neredeyse birebir tutmalı.
+function dropDuplicates(clip){
+  const fresh = S.shots.filter(s => s.clip === clip);
+  S.shots = S.shots.filter(h => {
+    if (h.clip) return true;
+    const m = fresh.find(f => h.name ? h.name === clip.name && Math.abs(h.ts - f.ts) < 0.005
+      : Math.abs(h.ts - f.ts) < 0.0005 && h.ti !== null && f.ti !== null && Math.abs(h.ti - f.ti) < 0.0005);
+    if (!m) return true;
+    if (h.off) m.off = true;
+    return false;
+  });
+}
+/* ---------- Kayıt (klip) işlemleri ---------- */
+function buildPyr(x){
+  const B = 64, m = Math.ceil(x.length / B);
+  const mn = new Float32Array(m), mx = new Float32Array(m);
+  for (let i = 0; i < m; i++){
+    let lo = 1e9, hi = -1e9; const s = i * B, e = Math.min(x.length, s + B);
+    for (let j = s; j < e; j++){ const v = x[j]; if (v < lo) lo = v; if (v > hi) hi = v; }
+    mn[i] = lo; mx[i] = hi;
+  }
+  return { B, mn, mx };
+}
+function makeClip(kind, name, data, sr){
+  let pk = 0;
+  for (let i = 0; i < data.length; i++){ const v = Math.abs(data[i]); if (v > pk) pk = v; }
+  return { kind, name, data, sr, dur: data.length / sr, pyr: buildPyr(data), peak: pk, edited: false };
+}
+function sortShots(){
+  // Geçmiş atışlar (clip yok) kayıt sırasında kalır; zamanları farklı kayıtlara ait olduğu için ts ile sıralanmaz.
+  S.shots.sort((a, b) => (S.clips.indexOf(a.clip) - S.clips.indexOf(b.clip)) || (a.clip ? a.ts - b.ts : 0));
+}
+function runDetect(clip){
+  const old = S.shots.filter(s => s.clip === clip);
+  S.shots = S.shots.filter(s => s.clip !== clip);
+  detect(clip.data, clip.sr, DP()).forEach(f => {
+    if ((clip.removed || []).some(t => Math.abs(t - f.ts) < 0.05)) return;
+    const o = old.find(q => Math.abs(q.ts - f.ts) < 0.05);
+    S.shots.push({ clip, ts: f.ts, ti: f.ti, weak: f.weak, evs: f.evs || [], ambient: f.ambient || 0, off: o ? o.off : false });
+  });
+  sortShots();
+}
+// Ayar değişince kayıtlar yeniden taranır (elle düzeltilenler hariç); seçili atış zamanına göre korunur, "dahil" işaretleri kalır.
+function rescanClips(onlyUnedited){
+  const sel = S.sel, selTs = sel ? sel.ts : 0;
+  S.clips.forEach(c => { if (onlyUnedited && c.edited) return; c.edited = false; if (!onlyUnedited) c.removed = []; runDetect(c); });
+  if (sel && !S.shots.includes(sel)){
+    S.sel = S.shots.filter(q => q.clip === sel.clip).sort((p, q) => Math.abs(p.ts - selTs) - Math.abs(q.ts - selTs))[0] || S.shots[0] || null;
+  }
+}
+var curClip = () => (S.sel && S.sel.clip) || S.clips[0] || null;
+
+/* ---------- Görünüm ---------- */
+function setView(t0, t1){
+  const clip = curClip(); if (!clip) return;
+  const span = Math.max(0.0015, Math.min(t1 - t0, clip.dur));
+  if (t0 < 0) t0 = 0;
+  if (t0 + span > clip.dur) t0 = clip.dur - span;
+  S.view = { t0, t1: t0 + span };
+  $('vs').value = clip.dur > span ? Math.round(t0 / (clip.dur - span) * 1000) : 0;
+  draw();
+}
+function fitShot(s){
+  const a = s.ts, b = s.ti !== null ? s.ti : s.ts + 0.3, pad = Math.max(0.01, (b - a) * 0.08);
+  setView(a - pad, b + pad);
+}
+function focusAt(t){ setView(t - 0.01, t + 0.01); }
+function select(s){
+  S.sel = s;
+  if (s && s.clip) fitShot(s); else if (S.clips[0]) setView(0, S.clips[0].dur);
+  recompute();
+}
+
+function niceStep(span){
+  const steps = [0.0005, 0.001, 0.002, 0.005, 0.01, 0.02, 0.05, 0.1, 0.2, 0.5, 1, 2, 5, 10, 30, 60];
+  for (const s of steps) if (span / s <= 8) return s;
+  return 60;
+}
+function draw(){
+  if (typeof themeCol !== 'function') return; // sayfa yüklenirken gelen erken resize olayı
+  const cv = $('wave'), col = themeCol();
+  const dpr = window.devicePixelRatio || 1;
+  const W = Math.floor(cv.clientWidth), H = Math.floor(cv.clientHeight);
+  if (!W || !H) return;
+  if (cv.width !== Math.round(W * dpr) || cv.height !== Math.round(H * dpr)){ cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr); }
+  const ctx = cv.getContext('2d');
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  ctx.fillStyle = col('--wavebg'); ctx.fillRect(0, 0, W, H);
+  const clip = curClip();
+  ctx.font = '500 11px ' + col('--f-mono');
+  if (!clip){
+    ctx.fillStyle = col('--muted'); ctx.textAlign = 'center';
+    ctx.fillText('Ses kaydı yüklenince dalga burada görünür', W / 2, H / 2); return;
+  }
+  const { t0, t1 } = S.view, span = t1 - t0, sr = clip.sr, x = clip.data, { B, mn, mx } = clip.pyr;
+  const plotH = H - 22, mid = plotH / 2;
+  const lo = new Float32Array(W), hi = new Float32Array(W);
+  let loc = 1e-9;
+  for (let px = 0; px < W; px++){
+    let s0 = Math.floor((t0 + span * px / W) * sr), s1 = Math.floor((t0 + span * (px + 1) / W) * sr);
+    s0 = Math.max(0, s0); s1 = Math.min(x.length, Math.max(s1, s0 + 1));
+    let a = 1e9, b = -1e9;
+    if (s1 - s0 < 256){ for (let j = s0; j < s1; j++){ const v = x[j]; if (v < a) a = v; if (v > b) b = v; } }
+    else { const b0 = Math.ceil(s0 / B), b1 = Math.floor(s1 / B); for (let q = b0; q < b1; q++){ if (mn[q] < a) a = mn[q]; if (mx[q] > b) b = mx[q]; } }
+    if (a > b){ a = 0; b = 0; }
+    lo[px] = a; hi[px] = b; loc = Math.max(loc, Math.abs(a), Math.abs(b));
+  }
+  const sc = (mid - 6) / loc;
+  ctx.strokeStyle = col('--line'); ctx.lineWidth = 1;
+  ctx.beginPath(); ctx.moveTo(0, mid + .5); ctx.lineTo(W, mid + .5); ctx.stroke();
+  ctx.strokeStyle = col('--wave'); ctx.beginPath();
+  for (let px = 0; px < W; px++){
+    let y0 = mid - hi[px] * sc, y1 = mid - lo[px] * sc;
+    if (y1 - y0 < 1){ y0 -= .5; y1 += .5; }
+    ctx.moveTo(px + .5, y0); ctx.lineTo(px + .5, y1);
+  }
+  ctx.stroke();
+  if (S.filt){
+    const wins = keepWins(clip).sort((p, q) => p[0] - q[0]);
+    if (wins.length){
+      const dim = (a, b) => { const x0 = Math.max(0, (a - t0) / span * W), x1 = Math.min(W, (b - t0) / span * W); if (x1 > x0) ctx.fillRect(x0, 0, x1 - x0, plotH); };
+      ctx.save(); ctx.globalAlpha = 0.62; ctx.fillStyle = col('--wavebg');
+      let cur = t0;
+      wins.forEach(([a, b]) => { if (a > cur) dim(cur, a); cur = Math.max(cur, b); });
+      if (cur < t1) dim(cur, t1);
+      ctx.restore();
+    }
+  }
+  const se = S.sel && S.sel.clip === clip ? S.sel : null;
+  if (se && se.evs){
+    ctx.fillStyle = col('--muted');
+    se.evs.forEach(q => {
+      const px = (q.t - t0) / span * W; if (px < 0 || px > W) return;
+      ctx.beginPath(); ctx.moveTo(px - 4, plotH); ctx.lineTo(px + 4, plotH); ctx.lineTo(px, plotH - 8); ctx.fill();
+    });
+  }
+  // zaman ekseni
+  const step = niceStep(span);
+  ctx.fillStyle = col('--muted'); ctx.strokeStyle = col('--line-strong'); ctx.textAlign = 'center';
+  const dec = step < 0.001 ? 4 : step < 0.01 ? 3 : step < 0.1 ? 2 : step < 1 ? 1 : 0;
+  for (let t = Math.ceil(t0 / step) * step; t <= t1; t += step){
+    const px = Math.round((t - t0) / span * W) + .5;
+    ctx.beginPath(); ctx.moveTo(px, plotH); ctx.lineTo(px, plotH + 5); ctx.stroke();
+    ctx.fillText(t.toFixed(dec) + ' s', Math.min(W - 24, Math.max(24, px)), H - 5);
+  }
+  // işaretçiler
+  const s = S.sel && S.sel.clip === clip ? S.sel : null;
+  if (s){
+    [['ts', '--shot', 'Atış'], ['ti', '--hit', 'İsabet']].forEach(([k, c, lab]) => {
+      const t = s[k]; if (t === null) return;
+      const px = (t - t0) / span * W; if (px < -2 || px > W + 2) return;
+      ctx.strokeStyle = col(c); ctx.fillStyle = col(c); ctx.lineWidth = 2;
+      ctx.beginPath(); ctx.moveTo(px, 0); ctx.lineTo(px, plotH); ctx.stroke();
+      ctx.beginPath(); ctx.arc(px, 10, 5, 0, 7); ctx.fill();
+      ctx.textAlign = px > W - 60 ? 'right' : 'left';
+      ctx.fillText(lab, px + (px > W - 60 ? -9 : 9), 14);
+    });
+  }
+}
+
+/* ---------- Hesap ve gösterim ---------- */
+// Kayıtlı atış güncel ayarla, geçmiş atış kendi saklanan ayarıyla hesaplanır.
+var paramsOf = s => s.clip ? P() : (s.P || P());
+function recompute(){
+  S.shots.forEach(s => { s.res = s.ti === null ? null : calc(s.ti - s.ts, paramsOf(s)); });
+  renderSettings(); renderResult(); renderTable(); renderMarks(); draw();
+  persistShots();
+}
+function renderPhone(){
+  const D = S.D, c = soundSpeed(S.T), lagM = lagMeters(P()), lagMs = lagM / c * 1000;
+  document.querySelectorAll('#pmChips .chip').forEach(b => b.setAttribute('aria-pressed', b.dataset.pm === S.pm ? 'true' : 'false'));
+  $('pmAlong').hidden = S.pm !== 'along';
+  $('pmTape').hidden = S.pm !== 'tape';
+  $('schPhone').style.display = S.pm === 'tape' ? 'none' : '';
+  $('schPhone').setAttribute('transform', 'translate(' + (S.pm === 'line' ? 12 : 44 + 232 * S.pf) + ',0)');
+  $('posVal').textContent = 'ses payı ' + nf(lagMs, 1) + ' ms';
+  document.querySelectorAll('#posChips .chip').forEach(b => b.setAttribute('aria-pressed', S.pm === 'along' && Math.abs(parseFloat(b.dataset.pf) - S.pf) < 0.005 ? 'true' : 'false'));
+  let msg, bad = false;
+  if (S.pm === 'line') msg = 'En doğru yöntem: telefon atış hattında, namlunun en az 1 m arkasında. Ses payı tam D/c olur; arkada ne kadar durduğunuz fark etmez. Namlunun yanına koyarsanız her 10 cm yanal uzaklık yaklaşık 0,3 ms (≈3 fps) hata ekler.';
+  else if (S.pm === 'along') msg = 'Telefon hat üzerinde, namludan ' + nf(A(), 1) + ' m ileride: ses payı (D − 2a)/c. Hattın dışındaysa "Şeritle ölçtüm" seçeneğini kullanın.';
+  else {
+    msg = 'İki mesafeyi şeritle ölçün (telefonun alt kenarındaki mikrofondan). Ses payı (L2 − L1)/c.';
+    if (Math.abs(S.L2 - S.L1) > D + 0.05){ msg += ' L2 − L1 farkı hedef mesafesinden büyük olamaz; ölçümleri kontrol edin.'; bad = true; }
+  }
+  $('posHint').textContent = msg; $('posHint').className = 'hint' + (bad ? ' bad' : '');
+}
+// Seçili (dahil) atışların istatistiği ve seri belirsizliği (sistematik: mesafe + sürtünme, rastgele: zaman).
+function seriesOf(){
+  const used = S.shots.filter(s => !s.off && s.res && s.res.ok);
+  const f = stats(used.map(s => dv(s.res).fps));
+  let unc = null;
+  if (f && S.mode === 'muzzle'){
+    const us = used.map(s => uncertainty(s.ti - s.ts, paramsOf(s), true)).filter(Boolean);
+    if (us.length){
+      const m = a => a.reduce((x, y) => x + y, 0) / a.length;
+      const sys = Math.hypot(m(us.map(u => u.eD)), m(us.map(u => u.eC))), ran = m(us.map(u => u.eT)) / Math.sqrt(us.length);
+      unc = { sys: sys * f.mean, ran: ran * f.mean, tot: Math.hypot(sys, ran) * f.mean };
+    }
+  }
+  return { used, f, unc };
+}
+function renderStrip(){
+  const s = S.sel, r = s && s.res && s.res.ok ? s.res : null, muz = S.mode === 'muzzle';
+  $('sFps').textContent = r ? nf(dv(r).fps, 0) : '–';
+  $('sLab').textContent = !s ? 'Atış seçilmedi' : s.ti === null ? 'İsabet sesi bulunamadı' : !r ? 'Hesaplanamadı' : muz ? 'Tahmini namlu çıkışı' : 'Ortalama hız';
+  let sub = '';
+  if (r){
+    const u = uncertainty(s.ti - s.ts, paramsOf(s), muz);
+    sub = (u ? '±%' + nf(u.total * 100, 1) + ' · ' : '') + nf(dv(r).v, 1) + ' m/s · ' + nf(dv(r).E, 1) + ' J · ' + nf(dv(r).E * J2FTLB, 1) + ' ft·lbf';
+  }
+  $('sSub').textContent = sub;
+  const { f } = seriesOf();
+  $('sSer').textContent = f ? (f.n > 1 ? f.n + ' atış · ort. ' + nf(f.mean, 0) + ' · SD ' + nf(f.sd, 1) + ' · ES ' + nf(f.es, 0) : '1 atış') : ''; renderLive();
+}
+function renderSettings(){
+  const D = S.D, c = soundSpeed(S.T);
+  const tFl = D / 240;
+  $('distHint').textContent = 'Uçuş yaklaşık ' + nf(tFl * 1000, 0) + ' ms sürer; işaretçi 1 ms kayarsa hız %' + nf(0.001 / tFl * 100, 1) + ' oynar. Namlu hızı için 10-20 m uygun. Mesafedeki 5 cm hata hızda yaklaşık %' + nf(0.05 / D * 100, 1) + ' hata yapar; şeritle ölçün.';
+  $('grHint').textContent = nf(S.gr * G2KG * 1000, 3) + ' gram · en az 5 grain';
+  $('tempHint').textContent = 'Ses hızı ' + nf(c, 1) + ' m/s · yoğunluk ' + nf(airDensity(S.T, S.pres, S.hum), 4) + ' kg/m³';
+  renderWxHint();
+  renderPhone();
+  document.querySelectorAll('#grChips .chip').forEach(b => b.setAttribute('aria-pressed', Math.abs(parseFloat(b.dataset.gr) - S.gr) < 0.005 ? 'true' : 'false'));
+  $('lvlV').textContent = S.level + ' / 10';
+  $('shfV').textContent = '%' + Math.round(S.shotFrac * 100);
+  $('capV').textContent = S.cap >= 1 ? 'kapalı' : '%' + Math.round(S.cap * 100);
+  $('trigV').textContent = '%' + Math.round(S.trig * 100);
+  const vRef = S.sel && S.sel.res && S.sel.res.ok ? S.sel.res.v : 250, pp = P(), cdU = cdOf(pp, vRef), sdU = sectionalDensity(S.gr, S.dia);
+  const bcU = S.bc > 0 ? S.bc : sdU * refCd(S.drag, vRef / c) / cdU;
+  $('cdV').textContent = S.bc > 0 ? nf(cdU, 2) + ' (BC\'den)' : nf(S.cd, 2);
+  $('cd').disabled = S.bc > 0;
+  $('bcModel').textContent = S.drag;
+  $('bcHint').textContent = 'Kesit yoğunluğu (SD) ' + nf(sdU, 3) + ' lb/in² · form faktörü i = ' + nf(sdU / bcU, 2) + ' · Cd ' + nf(cdU, 2) + ' (v ≈ ' + nf(vRef, 0) + ' m/s, ' + S.drag + ') · BC (' + S.drag + ') ' + nf(bcU, 3) + (S.bc > 0 ? '' : ' (Cd\'den hesaplandı)') + '.';
+  document.querySelectorAll('#formChips .chip').forEach(b => b.setAttribute('aria-pressed', b.dataset.form === S.form ? 'true' : 'false'));
+  document.querySelectorAll('#dragChips .chip').forEach(b => b.setAttribute('aria-pressed', b.dataset.drag === S.drag ? 'true' : 'false'));
+  document.querySelectorAll('#diaChips .chip').forEach(b => b.setAttribute('aria-pressed', Math.abs(parseFloat(b.dataset.dia) - S.dia) < 0.005 ? 'true' : 'false'));
+  document.querySelectorAll('[data-mode]').forEach(b => b.setAttribute('aria-pressed', b.dataset.mode === S.mode ? 'true' : 'false'));
+  const kD = decayK(P(), vRef) * D, avgRatio = kD < 1e-6 ? 1 : kD / (Math.exp(kD) - 1);
+  $('diaHint').textContent = 'Tahmin: ortalama hız çıkış hızından yaklaşık %' + nf((1 - avgRatio) * 100, 1) + ' düşük, hedefe varışta saçma %' + nf((1 - Math.exp(-kD)) * 100, 0) + ' yavaşlamış.';
+}
+function renderMarks(){
+  const s = S.sel;
+  $('mkTs').textContent = s ? nf(s.ts, 5) + ' s' : '–';
+  $('mkTi').textContent = s && s.ti !== null ? nf(s.ti, 5) + ' s' : (s ? 'bulunamadı, dalgaya dokunun' : '–');
+  document.querySelectorAll('.marks .btn').forEach(b => b.disabled = !s || (b.parentElement.dataset.mk === 'ti' && s.ti === null));
+}
+function renderResult(){
+  const s = S.sel, w = [];
+  const set = (id, v) => { const e = $(id); if (e) e.textContent = v; };
+  set('rLabel', S.mode === 'muzzle' ? 'tahmini namlu çıkış hızı ve enerjisi' : 'mesafe boyunca ortalama hız');
+  if (!s || s.ti === null || !s.res){
+    ['rFps', 'rMs', 'rJ', 'rFt', 'fDt', 'fLag', 'fT', 'fC', 'fAvg', 'fEnd', 'fE0', 'fEt', 'fP', 'fCd', 'fUnc'].forEach(i => set(i, '–')); set('uncHint', '');
+    if (s && s.ti === null) w.push(['İsabet sesi bulunamadı. Hassasiyeti artırın ya da dalgaya dokunarak isabet işaretçisini elle koyun.', 0]);
+    if (!s) w.push(['Henüz atış seçilmedi.', 0]);
+  } else {
+    const r = s.res, dt = s.ti - s.ts;
+    set('fDt', nf(dt * 1000, 2) + ' ms'); set('fLag', nf(r.lag * 1000, 2) + ' ms'); set('fC', nf(r.c, 1) + ' m/s');
+    if (!r.ok){
+      ['rFps', 'rMs', 'rJ', 'rFt', 'fT', 'fAvg', 'fEnd', 'fE0', 'fEt', 'fP', 'fCd', 'fUnc'].forEach(i => set(i, '–')); set('uncHint', '');
+      w.push(['Uçuş süresi sıfırın altında çıktı. İsabet işaretçisi atış işaretçisinden önce olamaz; mesafe, telefon konumu ya da işaretçileri kontrol edin.', 1]);
+    } else {
+      const d = dv(r);
+      set('rFps', nf(d.fps, 0)); set('rMs', nf(d.v, 1)); set('rJ', nf(d.E, 1)); set('rFt', nf(d.E * J2FTLB, 1));
+      set('fE0', nf(r.E0, 1) + ' J · ' + nf(r.E0 * J2FTLB, 1) + ' ft·lbf'); set('fEt', nf(r.Et, 1) + ' J · ' + nf(r.Et * J2FTLB, 1) + ' ft·lbf');
+      set('fP', nf(r.p0, 3) + ' kg·m/s'); set('fCd', nf(r.cd, 2) + ' · ' + nf(r.bc, 3)); set('fCdLab', 'Cd · BC (' + (paramsOf(s).drag || 'G1') + ')');
+      set('fAvg', nf(r.fps, 0) + ' fps'); set('fEnd', nf(r.vEnd * M2FT, 0) + ' fps');
+      set('fT', nf(r.t * 1000, 2) + ' ms');
+      const muz = S.mode === 'muzzle', u = uncertainty(dt, paramsOf(s), muz);
+      if (!u){ set('fUnc', '–'); set('uncHint', ''); }
+      if (u){
+        set('fUnc', '±%' + nf(u.total * 100, 1));
+        set('uncHint', (muz ? 'Ortalama hıza %' + nf((r.v0 / r.v - 1) * 100, 1) + ' eklendi (sürtünme varsayımı). ' : '') +
+          'Belirsizlik: zaman ±%' + nf(u.eT * 100, 1) + ' · mesafe ±%' + nf(u.eD * 100, 1) + (muz ? ' · sürtünme ±%' + nf(u.eC * 100, 1) : '') +
+          '. Varsayımlar: işaretçi ±0,4 ms, mesafe ±5 cm' + (muz ? (paramsOf(s).bc > 0 ? ', BC ±%15' : ', Cd ±%25') : '') + '.');
+        if (muz && u.total > 0.03) w.push(['Namlu hızı belirsizliği %3\'ü aşıyor, çünkü düzeltme büyük. Mesafeyi 10-20 m\'ye indirin ya da "Ortalama hız" gösterimini kullanın.', 0]);
+      }
+      if (r.v > r.c) w.push(['Hız ses hızını aşıyor. İşaretçileri kontrol edin.', 1]);
+      else if (r.v > 0.95 * r.c) w.push(['Ortalama hız ses hızına çok yakın. Bu isabet değil, atışın yankısı olabilir; dalgada kontrol edin.', 0]);
+      else if (r.fps < 150 || r.fps > 1500) w.push(['Bu hız havalı tüfek için olağandışı. İşaretçileri ve mesafeyi kontrol edin.', 0]);
+      if (s.weak) w.push(['İsabet sesi düşük eşikle bulundu. Dalgada mavi işaretin sesin gerçek başlangıcında olduğunu kontrol edin; gerekirse sürükleyin.', 0]);
+    }
+  }
+  if (S.pm === 'tape' && Math.abs(S.L2 - S.L1) > S.D + 0.05) w.push(['Telefon-hedef ve telefon-namlu mesafelerinin farkı hedef mesafesinden büyük olamaz. Ölçümleri kontrol edin.', 1]);
+  $('warns').innerHTML = '';
+  w.forEach(([m, bad]) => { const p = document.createElement('p'); if (bad) p.className = 'bad'; p.textContent = m; $('warns').appendChild(p); });
+  renderEvents();
+  renderStrip();
+}
+function renderTable(){
+  const tb = $('tb'); tb.innerHTML = '';
+  $('emptyMsg').hidden = S.shots.length > 0;
+  S.shots.forEach((s, i) => {
+    const tr = document.createElement('tr');
+    tr.setAttribute('aria-selected', s === S.sel ? 'true' : 'false');
+    if (s.off) tr.className = 'off';
+    const r = s.res && s.res.ok ? s.res : null;
+    const d = r ? dv(r) : null;
+    const cells = [String(i + 1), (s.clip ? s.clip.name : (s.name || 'kayıtlı')), d ? nf(d.fps, 0) + (s.weak ? '*' : '') : (s.ti === null ? 'isabet yok' : 'geçersiz'), d ? nf(d.v, 1) : '–', d ? nf(d.E, 1) : '–'];
+    cells.forEach(t => { const td = document.createElement('td'); td.textContent = t; tr.appendChild(td); });
+    const td = document.createElement('td'), cb = document.createElement('input');
+    cb.type = 'checkbox'; cb.checked = !s.off; cb.setAttribute('aria-label', 'Atış ' + (i + 1) + ' istatistiğe dahil');
+    cb.addEventListener('click', e => e.stopPropagation());
+    cb.addEventListener('change', () => { s.off = !cb.checked; renderTable(); persistShots(); });
+    td.appendChild(cb); tr.appendChild(td);
+    tr.addEventListener('click', () => select(s));
+    tb.appendChild(tr);
+  });
+  const { used, f, unc } = seriesOf(), j = stats(used.map(s => dv(s.res).E));
+  const st = $('stats'); st.innerHTML = '';
+  const rows = [];
+  if (f){
+    rows.push(['Atış sayısı', String(f.n)], ['Ortalama', nf(f.mean, 0) + ' fps'], ['Standart sapma', f.n > 1 ? nf(f.sd, 1) + ' fps' : '–'],
+      ['Uç fark (ES)', f.n > 1 ? nf(f.es, 0) + ' fps' : '–'], ['En düşük – en yüksek', nf(f.mn, 0) + ' – ' + nf(f.mx, 0)], ['Ortalama enerji', nf(j.mean, 1) + ' J · ' + nf(j.mean * J2FTLB, 1) + ' ft·lbf']);
+    if (unc) rows.push(['Ortalamanın belirsizliği', '±' + nf(unc.tot, 1) + ' fps']);
+  }
+  rows.forEach(([k, v]) => { const d = document.createElement('div'), dt = document.createElement('dt'), dd = document.createElement('dd'); dt.textContent = k; dd.textContent = v; d.append(dt, dd); st.appendChild(d); });
+  const anyWeak = S.shots.some(s => s.weak && !s.off);
+  $('statsHint').textContent = (unc ? 'Belirsizlik: sistematik ±' + nf(unc.sys, 1) + ' fps (mesafe ve sürtünme varsayımı), rastgele ±' + nf(unc.ran, 1) + ' fps (zaman). Telefon konumu hatası dahil değil. SD, tüfeğin gerçek değişimi ile zaman hatasını birlikte içerir. ' : '') +
+    (anyWeak ? '* işaretli atışlarda isabet sesi düşük eşikle bulundu; dalgada kontrol edin.' : '');
+  renderShotChips();
+  renderStrip();
+}
+/* ---------- Ses filtresi: bulunan sesler, filtreli dinleme ---------- */
+function keepWins(clip){
+  const w = [];
+  S.shots.forEach(s => { if (s.clip !== clip) return; w.push([s.ts - 0.004, s.ts + 0.06]); if (s.ti !== null) w.push([s.ti - 0.004, s.ti + 0.08]); });
+  return w;
+}
+function renderEvents(){
+  const s = S.sel, box = $('evBox'), ul = $('evList'), hint = $('evHint');
+  ul.innerHTML = ''; hint.textContent = '';
+  if (!s || !s.evs || !s.clip){ box.hidden = true; return; }
+  box.hidden = false;
+  $('evCount').textContent = s.evs.length ? '(' + s.evs.length + ')' : '';
+  if (s.ti === null && s.evs.length) box.open = true;
+  const dp = DP(), g = gateInfo(dp);
+  const WHY = { 'hızlı': 'Ses hızından hızlı: yankı ya da başka bir ses', 'yavaş': 'Aranan hız aralığının altında', 'güçlü': 'Atış sesinden fazla güçlü (üst sınır aşıldı)', '': 'İsabet adayı' };
+  s.evs.forEach(q => {
+    const o = gateOne(q, s.ts, dp, g), sel = s.ti !== null && Math.abs(q.t - s.ti) < 0.0005, li = document.createElement('li');
+    if (sel) li.className = 'sel';
+    const d = document.createElement('div'), t1 = document.createElement('b'), t2 = document.createElement('span');
+    t1.textContent = '+' + nf((q.t - s.ts) * 1000, 0) + ' ms · ' + (isFinite(o.fps) && o.v < 5 * g.c ? nf(o.fps, 0) + ' fps' : '–') + (isFinite(q.rel) ? ' · atışın %' + nf(q.rel * 100, 0) + '\'i' : '');
+    let lab = sel ? 'Seçili isabet' : (WHY[o.why] || 'İsabet adayı');
+    t2.textContent = lab;
+    d.append(t1, document.createElement('br'), t2); li.appendChild(d);
+    if (!sel){
+      const b = document.createElement('button'); b.type = 'button'; b.className = 'btn small'; b.textContent = 'İsabet say';
+      b.addEventListener('click', () => { s.ti = q.t; s.weak = false; if (s.clip) s.clip.edited = true; select(s); });
+      li.appendChild(b);
+    }
+    ul.appendChild(li);
+  });
+  const parts = [];
+  if (!s.evs.length) parts.push('Atıştan sonra ayırt edilebilir ses bulunamadı.');
+  else if (s.ti === null) parts.push('İsabet seçilemedi; listeden elle seçebilirsiniz.');
+  if (s.ambient) parts.push(s.ambient + ' ortam yankısı (ses payından önce geldikleri için isabet olamaz) yok sayıldı.');
+  hint.textContent = parts.join(' ');
+}
+var playCtx = null;
+function playFiltered(){
+  const clip = curClip(); if (!clip) return;
+  const wins = keepWins(clip), AC = window.AudioContext || window.webkitAudioContext;
+  if (!wins.length){ setStatus('Önce bir atış bulunmalı.', true); return; }
+  if (!AC){ setStatus('Bu tarayıcı ses çalmayı desteklemiyor.', true); return; }
+  try {
+    if (playCtx){ try { playCtx.close(); } catch (e) {} playCtx = null; }
+    let ac; try { ac = new AC({ sampleRate: clip.sr }); } catch (e) { ac = new AC(); } playCtx = ac;
+    const y = gated(clip.data, clip.sr, wins), buf = ac.createBuffer(1, y.length, clip.sr);
+    buf.getChannelData(0).set(y);
+    const src = ac.createBufferSource(); src.buffer = buf; src.connect(ac.destination);
+    src.onended = () => { try { ac.close(); } catch (e) {} if (playCtx === ac) playCtx = null; };
+    if (ac.state === 'suspended') ac.resume();
+    src.start(ac.currentTime + 0.08);
+    setStatus('Filtreli kayıt çalıyor: yalnızca atış ve isabet sesi.');
+  } catch (e){ setStatus('Ses çalınamadı: ' + ((e && e.message) || e), true); }
+}
+function setStatus(m, warn){ const e = $('status'); e.textContent = m || ''; e.className = 'status' + (warn ? ' warn' : ''); const lv = $('liveStatus'); if (lv){ lv.textContent = m || ''; lv.className = 'status' + (warn ? ' warn' : ''); } toast(m, warn); }
+function renderWxHint(){
+  const e = $('wxHint'); if (!e) return;
+  if (S.wxTime && S.wxLat !== null && S.wxLon !== null){
+    const d = new Date(S.wxTime);
+    const hh = String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0');
+    e.textContent = 'Son hava: ' + nf(S.wxLat, 4) + ', ' + nf(S.wxLon, 4) + ' · ' + hh + ' · ' + nf(S.T, 0) + ' °C · ' + nf(S.pres, 0) + ' hPa · %' + nf(S.hum, 0);
+  } else e.textContent = 'Konum izni istenir; sıcaklık, basınç ve nem Open-Meteo’dan alınır. Manuel girmek de olur.';
+}
+async function fetchWeather(){
+  const b = $('wxBtn');
+  const say = m => { const e = $('wxHint'); if (e) e.textContent = m; setStatus(m); };
+  if (!navigator.geolocation){ say('Bu pencerede konum yok; sıcaklığı elle girin.'); return; }
+  if (b) b.disabled = true;
+  say('Konum alınıyor…');
+  try {
+    const pos = await new Promise((res, rej) => navigator.geolocation.getCurrentPosition(res, rej, { enableHighAccuracy: false, timeout: 10000, maximumAge: 600000 }));
+    const lat = pos.coords.latitude, lon = pos.coords.longitude;
+    say('Hava alınıyor… (' + nf(lat, 3) + ', ' + nf(lon, 3) + ')');
+    const url = 'https://api.open-meteo.com/v1/forecast?latitude=' + lat.toFixed(4) + '&longitude=' + lon.toFixed(4) + '&current=temperature_2m,relative_humidity_2m,surface_pressure,pressure_msl&timezone=auto&forecast_days=1';
+    const ctl = new AbortController(), to = setTimeout(() => ctl.abort(), 12000);
+    let r;
+    try { r = await fetch(url, { signal: ctl.signal }); }
+    finally { clearTimeout(to); }
+    if (!r.ok) throw new Error('hava servisi ' + r.status);
+    const j = await r.json(), cur = j && j.current;
+    if (!cur || !isFinite(cur.temperature_2m)) throw new Error('hava verisi boş');
+    S.T = clamp(Math.round(cur.temperature_2m), -10, 45);
+    if (isFinite(cur.relative_humidity_2m)) S.hum = clamp(Math.round(cur.relative_humidity_2m), 0, 100);
+    const pr = cur.surface_pressure !== undefined && isFinite(cur.surface_pressure) ? cur.surface_pressure : cur.pressure_msl;
+    if (isFinite(pr)) S.pres = clamp(Math.round(pr * 10) / 10, 800, 1100);
+    S.wxLat = Math.round(lat * 10000) / 10000; S.wxLon = Math.round(lon * 10000) / 10000; S.wxTime = Date.now();
+    applyUI(); changed(true);
+    say('Hava alındı: ' + nf(S.T, 0) + ' °C · ' + nf(S.pres, 0) + ' hPa · %' + nf(S.hum, 0));
+  } catch (err){
+    const nm = err && err.code === 1 ? 'Konum izni verilmedi. Ayarlardan izin verin ya da sıcaklığı elle girin.'
+      : err && err.code === 2 ? 'Konum alınamadı; sıcaklığı elle girin.'
+      : err && err.code === 3 ? 'Konum zaman aşımına uğradı; tekrar deneyin ya da elle girin.'
+      : 'Hava alınamadı (' + ((err && (err.name === 'AbortError' ? 'zaman aşımı' : err.message)) || err) + '). Sıcaklığı elle girin.';
+    say(nm, true);
+  }
+  finally { if (b) b.disabled = false; }
+}
+
+/* ---------- Dosya yükleme ---------- */
+function readFile(file){
+  if (file.arrayBuffer) return file.arrayBuffer();
+  return new Promise((res, rej) => { const r = new FileReader(); r.onload = () => res(r.result); r.onerror = () => rej(r.error || new Error('okunamadı')); r.readAsArrayBuffer(file); });
+}
+async function decodeAudio(buf){
+  const Off = window.OfflineAudioContext || window.webkitOfflineAudioContext;
+  const Ctx = window.AudioContext || window.webkitAudioContext;
+  const makers = [];
+  if (Off) makers.push(() => new Off(1, 1, 44100));
+  if (Ctx) makers.push(() => new Ctx());
+  let last = null;
+  for (const make of makers){
+    let ctx = null;
+    try {
+      ctx = make();
+      const copy = buf.slice(0);
+      return await new Promise((res, rej) => { const p = ctx.decodeAudioData(copy, res, rej); if (p && p.then) p.then(res, rej); });
+    } catch (e){ last = e; }
+    finally { try { if (ctx && ctx.close) ctx.close(); } catch (e) {} }
+  }
+  throw last || new Error('Bu tarayıcıda ses çözme desteklenmiyor');
+}
+async function loadFile(file){
+  if (!file.size){ setStatus('Dosya boş (0 bayt). iCloud\'dan indirme tamamlanmamış olabilir; Dosyalar\'da dosyayı bir kez açıp yeniden deneyin.', true); return; }
+  setStatus('Ses okunuyor…');
+  try {
+    const buf = await readFile(file);
+    let x, sr;
+    const wav = parseWav(buf); // WAV doğrudan okunur: yeniden örnekleme yok, örnekler birebir
+    if (wav){ x = wav.x; sr = wav.sr; }
+    else {
+      setStatus('Ses çözülüyor…');
+      const ab = await decodeAudio(buf);
+      const chs = []; sr = ab.sampleRate;
+      for (let c = 0; c < ab.numberOfChannels; c++) chs.push(ab.getChannelData(c));
+      x = mixChannels(chs, sr);
+    }
+    // Önceki dosyanın atışları silinmez: o anki ayarlarıyla geçmişe alınır.
+    S.shots.forEach(s => { if (s.clip && s.clip.kind !== 'live'){ s.P = snapP(); s.name = s.clip.name; s.clip = null; s.evs = []; } });
+    S.clips = S.clips.filter(c => c.kind === 'live');
+    const clip = makeClip('file', file.name.replace(/\.[^.]+$/, ''), x, sr);
+    S.clips.unshift(clip);
+    runDetect(clip);
+    dropDuplicates(clip);
+    const first = S.shots.find(s => s.clip === clip) || null;
+    const nFound = S.shots.filter(s => s.clip === clip).length;
+    const info = file.name + ': ' + nf(x.length / sr, 1) + ' sn, ' + nf(sr / 1000, 1) + ' kHz';
+    setStatus(nFound ? info + ', ' + nFound + ' atış bulundu. İşaretçileri kontrol edin.' : info + ', atış bulunamadı. Atış eşiğini düşürün ya da "Atış ekle" ile elle işaretleyin.', !nFound);
+    if (first) select(first); else { S.sel = null; setView(0, clip.dur); recompute(); }
+  } catch (err){
+    const why = [err && err.name, err && err.message && String(err.message).slice(0, 80), file.type || 'tür bilinmiyor', nf(file.size / 1048576, 1) + ' MB'].filter(Boolean).join(', ');
+    setStatus('Bu dosya çözülemedi (' + why + '). Kaydı m4a ya da wav olarak dışa aktarıp yeniden deneyin. Sayfanın kendisi çalışıyor mu diye "Kendini sına"yı deneyebilirsiniz.', true);
+  }
+}
+
+/* ---------- Canlı dinleme ---------- */
+function meterLevel(v){ $('meter').style.width = Math.min(100, v * 100) + '%'; }
+var liveStarting = false;
+// Kısmi kayıtta güvenilir (gevşek eşiksiz) bir isabet bulunduysa ve isabet sesi tamamen kayıtta ise sonucu hemen verir.
+function liveQuick(all, sr){
+  const f = detect(all, sr, DP())[0];
+  return !!(f && f.ti !== null && !f.weak && all.length / sr >= f.ti + 0.04);
+}
+async function startLive(){
+  if (S.live || liveStarting) return;
+  const md = navigator.mediaDevices, AC = window.AudioContext || window.webkitAudioContext;
+  if (!md || !md.getUserMedia){ setStatus('Bu pencerede mikrofon kullanılamıyor (https ya da localhost gerekir). Ses kaydı yükleyin ya da sayfayı Safari/Chrome\'da https adresinden açın.', true); return; }
+  if (!AC){ setStatus('Bu tarayıcı canlı ses işlemeyi desteklemiyor. Kayıt yükleyin.', true); return; }
+  liveStarting = true;
+  let ac = null, stream = null;
+  try {
+    ac = new AC(); // iOS: ses bağlamı dokunuş olayı içinde oluşturulmalı
+    try { if (ac.state === 'suspended') ac.resume(); } catch (e) {}
+    stream = await md.getUserMedia({ audio: { echoCancellation: false, noiseSuppression: false, autoGainControl: false, channelCount: 1 } });
+    try { if (ac.state === 'suspended') await ac.resume(); } catch (e) {}
+    if (!ac.createScriptProcessor) throw new Error('no-sp');
+  } catch (err){
+    try { if (stream) stream.getTracks().forEach(t => t.stop()); } catch (e) {}
+    try { if (ac && ac.close) ac.close(); } catch (e) {}
+    liveStarting = false;
+    setStatus(err && err.message === 'no-sp' ? 'Bu tarayıcı canlı ses işlemeyi desteklemiyor. Kayıt yükleyin.'
+      : 'Mikrofon izni alınamadı' + (err && err.name ? ' (' + err.name + ')' : '') + '. Tarayıcı ayarlarından mikrofona izin verin; bu pencere mikrofonu engelliyor olabilir. Kayıt yüklemek her zaman çalışır.', true);
+    return;
+  }
+  const src = ac.createMediaStreamSource(stream), proc = ac.createScriptProcessor(2048, 1, 1), mute = ac.createGain();
+  mute.gain.value = 0; src.connect(proc); proc.connect(mute); mute.connect(ac.destination);
+  const sr = ac.sampleRate, preMax = Math.round(sr * 0.3), step = Math.round(sr * 0.1);
+  let pre = [], preLen = 0, cap = null, capLen = 0, maxLen = 0, nextTry = 0, cool = 0;
+  S.live = { stream, ac, proc, src, mute }; liveStarting = false; keepAwake(true);
+  setLiveUI(true); $('meterBox').hidden = false;
+  if (S.speak) unlockSpeech(); // iOS: konuşma izni dokunuşla açılır
+  if (S.auto) calStart(); else { cal.on = false; cal.eff = 0; setStatus('Dinleniyor. Atışı yapın; isabet sesi duyulur duyulmaz sonuç gelir.'); }
+  proc.onaudioprocess = ev => {
+    const chunk = new Float32Array(ev.inputBuffer.getChannelData(0));
+    let pk = 0; for (let i = 0; i < chunk.length; i++){ const v = Math.abs(chunk[i]); if (v > pk) pk = v; }
+    meterLevel(pk);
+    if (calAdd(pk)) return;
+    if (cap){
+      cap.push(chunk); capLen += chunk.length;
+      const last = capLen >= maxLen;
+      if (!last && capLen < nextTry) return;
+      nextTry = capLen + step;
+      const all = new Float32Array(capLen); let o = 0; cap.forEach(c => { all.set(c, o); o += c.length; });
+      let done = last;
+      if (!done){ try { done = liveQuick(all, sr); } catch (e) { done = true; } }
+      if (done){ cap = null; cool = performance.now() + 1000; setTimeout(() => finishLive(all, sr), 0); }
+      return;
+    }
+    pre.push(chunk); preLen += chunk.length;
+    while (pre.length > 1 && preLen - pre[0].length >= preMax) preLen -= pre.shift().length;
+    if (pk >= trigNow() && performance.now() > cool && performance.now() > (window.__muteUntil || 0)){
+      cap = pre.slice(); capLen = preLen; pre = []; preLen = 0;
+      maxLen = capLen + Math.round(sr * (0.4 + S.D / 45)); nextTry = capLen + step;
+      setStatus('Ses algılandı, isabet sesi bekleniyor…');
+    }
+  };
+}
+function finishLive(data, sr){
+  S.liveN++;
+  const clip = makeClip('live', 'Canlı ' + S.liveN, data, sr);
+  S.clips.push(clip); runDetect(clip);
+  const found = S.shots.filter(s => s.clip === clip), hit = found.find(s => s.ti !== null);
+  if (hit){ setStatus('Atış kaydedildi. Dinleme sürüyor, sıradaki atışı yapabilirsiniz.'); select(hit); if (hit.res && hit.res.ok) speakFps(dv(hit.res).fps); }
+  else if (found.length){ setStatus('Atış bulundu ama isabet sesi bulunamadı. Sonuç bölümündeki elenen seslere bakın; dalgaya dokunarak isabeti elle koyabilirsiniz. Dinleme sürüyor.', true); select(found[0]); }
+  else { setStatus('Ses algılandı ama atış bulunamadı. Tetik seviyesini ya da atış eşiğini ayarlayın. Dinleme sürüyor.', true); S.sel = null; recompute(); }
+}
+function stopLive(){
+  const l = S.live; if (!l) return;
+  try { l.proc.onaudioprocess = null; l.src.disconnect(); l.proc.disconnect(); l.mute.disconnect(); } catch (e) {}
+  try { l.stream.getTracks().forEach(t => t.stop()); l.ac.close(); } catch (e) {}
+  S.live = null; setLiveUI(false); keepAwake(false); cal.on = false; window.__muteUntil = 0; $('meterBox').hidden = true; setStatus('Dinleme durdu.');
+}
+
+/* ---------- Olaylar ---------- */
+function clamp(v, a, b){ return Math.min(b, Math.max(a, v)); }
+function changed(redetect){
+  save();
+  if (redetect) rescanClips(true);
+  recompute();
+}
+function applyUI(){
+  $('dist').value = S.D; $('distN').value = S.D;
+  $('pos').max = S.D; $('pos').value = Math.round(S.pf * S.D * 2) / 2;
+  $('l1N').value = S.L1; $('l2N').value = S.L2; $('fminN').value = S.fmin; $('fmaxN').value = S.fmax;
+  $('grN').value = S.gr; $('bcN').value = S.bc > 0 ? S.bc : ''; $('temp').value = S.T; $('tempN').value = S.T;
+  $('lvl').value = S.level; $('shf').value = Math.round(S.shotFrac * 100); $('trig').value = Math.round(S.trig * 100); $('cap').value = Math.round(S.cap * 100); $('cd').value = Math.round(S.cd * 100); $('filt').checked = S.filt;
+  $('distLive').value = S.D; renderSpeakBtn(); syncTg();
+}
+function setD(v){ if (!isFinite(v) || clamp(v, 5, 150) === S.D) return; S.D = clamp(v, 5, 150); applyUI(); changed(true); } // aynı değer: alan odağı bırakırken gelen change olayı listeyi yeniden çizip dokunuşu yutmasın
+$('dist').addEventListener('input', e => setD(parseFloat(e.target.value)));
+$('distN').addEventListener('change', e => setD(parseFloat(e.target.value)));
+$('pos').addEventListener('input', e => { S.pf = clamp(parseFloat(e.target.value) / S.D, 0, 1); changed(true); });
+document.querySelectorAll('#posChips .chip').forEach(b => b.addEventListener('click', () => { S.pf = parseFloat(b.dataset.pf); applyUI(); changed(true); }));
+document.querySelectorAll('#pmChips .chip').forEach(b => b.addEventListener('click', () => { S.pm = b.dataset.pm; applyUI(); changed(true); }));
+function setL(key, v){ if (isFinite(v)) S[key] = clamp(v, 0, 300); applyUI(); changed(true); }
+$('l1N').addEventListener('change', e => setL('L1', parseFloat(e.target.value)));
+$('l2N').addEventListener('change', e => setL('L2', parseFloat(e.target.value)));
+function setF(){
+  const a = parseFloat($('fminN').value), b = parseFloat($('fmaxN').value);
+  if (isFinite(a) && isFinite(b) && a >= 50 && b <= 3000 && a < b){ S.fmin = a; S.fmax = b; changed(true); } else applyUI();
+}
+$('fminN').addEventListener('change', setF);
+$('fmaxN').addEventListener('change', setF);
+function setGr(v){ if (!isFinite(v)) return; S.gr = clamp(v, 5, 50); $('grN').value = S.gr; changed(false); }
+$('grN').addEventListener('input', e => { const v = parseFloat(e.target.value); if (isFinite(v) && v >= 5 && v <= 50){ S.gr = v; changed(false); } });
+$('grN').addEventListener('change', e => setGr(parseFloat(e.target.value)));
+document.querySelectorAll('#grChips .chip').forEach(b => b.addEventListener('click', () => setGr(parseFloat(b.dataset.gr))));
+function setT(v){ if (!isFinite(v) || clamp(Math.round(v), -10, 45) === S.T) return; S.T = clamp(Math.round(v), -10, 45); applyUI(); changed(true); }
+$('temp').addEventListener('input', e => setT(parseFloat(e.target.value)));
+$('tempN').addEventListener('change', e => setT(parseFloat(e.target.value)));
+$('lvl').addEventListener('input', e => { S.level = parseInt(e.target.value, 10); changed(true); });
+$('shf').addEventListener('input', e => { S.shotFrac = parseInt(e.target.value, 10) / 100; changed(true); });
+$('cap').addEventListener('input', e => { S.cap = parseInt(e.target.value, 10) / 100; changed(true); });
+$('filt').addEventListener('change', e => { S.filt = e.target.checked; changed(true); });
+$('playFilt').addEventListener('click', playFiltered);
+$('trig').addEventListener('input', e => { S.trig = parseInt(e.target.value, 10) / 100; changed(false); });
+$('cd').addEventListener('input', e => { S.cd = parseInt(e.target.value, 10) / 100; S.form = ''; changed(false); });
+document.querySelectorAll('#formChips .chip').forEach(b => b.addEventListener('click', () => { S.form = b.dataset.form; S.cd = FORM_CD[S.form]; applyUI(); changed(false); }));
+$('bcN').addEventListener('input', e => { const v = parseFloat(e.target.value); S.bc = isFinite(v) && v >= 0.005 && v <= 0.5 ? v : 0; changed(false); });
+$('bcN').addEventListener('change', () => applyUI());
+document.querySelectorAll('#diaChips .chip').forEach(b => b.addEventListener('click', () => { S.dia = parseFloat(b.dataset.dia); changed(false); }));
+document.querySelectorAll('#dragChips .chip').forEach(b => b.addEventListener('click', () => { S.drag = b.dataset.drag; changed(false); }));
+$('wxBtn').addEventListener('click', fetchWeather);
+document.querySelectorAll('[data-mode]').forEach(b => b.addEventListener('click', () => { S.mode = b.dataset.mode; changed(false); }));
+
+$('file').addEventListener('change', e => { const f = e.target.files && e.target.files[0]; if (f) loadFile(f); e.target.value = ''; });
+$('liveBtn').addEventListener('click', () => { if (S.live) stopLive(); else startLive(); });
+$('distLive').addEventListener('change', e => setD(parseFloat(e.target.value)));
+$('speakBtn').addEventListener('click', () => {
+  S.speak = !S.speak; save(); renderSpeakBtn();
+  if (S.speak) unlockSpeech();
+  else { try { if (window.speechSynthesis) window.speechSynthesis.cancel(); } catch (e) {} }
+});
+
+$('zIn').addEventListener('click', () => { const c = (S.view.t0 + S.view.t1) / 2, h = (S.view.t1 - S.view.t0) / 4; setView(c - h, c + h); });
+$('zOut').addEventListener('click', () => { const c = (S.view.t0 + S.view.t1) / 2, h = (S.view.t1 - S.view.t0); setView(c - h, c + h); });
+$('zAll').addEventListener('click', () => { const c = curClip(); if (c) setView(0, c.dur); });
+$('zBoth').addEventListener('click', () => { if (S.sel && S.sel.clip) fitShot(S.sel); });
+$('zShot').addEventListener('click', () => { if (S.sel && S.sel.clip) focusAt(S.sel.ts); });
+$('zHit').addEventListener('click', () => { if (S.sel && S.sel.clip && S.sel.ti !== null) focusAt(S.sel.ti); });
+$('vs').addEventListener('input', e => {
+  const c = curClip(); if (!c) return;
+  const span = S.view.t1 - S.view.t0, t0 = (c.dur - span) * parseFloat(e.target.value) / 1000;
+  S.view = { t0, t1: t0 + span }; draw();
+});
+document.querySelectorAll('.marks .row').forEach(row => row.querySelectorAll('.btn').forEach(b => b.addEventListener('click', () => {
+  const s = S.sel; if (!s) return; const k = row.dataset.mk; if (s[k] === null) return;
+  s[k] = clamp(s[k] + parseFloat(b.dataset.d), 0, s.clip ? s.clip.dur : Infinity); if (s.clip) s.clip.edited = true; s.weak = false; recompute();
+})));
+$('addShot').addEventListener('click', () => {
+  const c = curClip(); if (!c) return;
+  const { t0, t1 } = S.view, sp = t1 - t0, s = { clip: c, ts: t0 + sp * 0.3, ti: t0 + sp * 0.7, off: false };
+  c.edited = true; S.shots.push(s); sortShots(); select(s);
+});
+$('delShot').addEventListener('click', () => {
+  if (S.sel) removeShot(S.sel);
+});
+$('rescan').addEventListener('click', () => { rescanClips(false); select(S.shots[0] || null); });
+var clearArmed = 0;
+$('clearBtn').addEventListener('click', () => {
+  const b = $('clearBtn');
+  if (!clearArmed){ b.textContent = 'Emin misin?'; clearArmed = setTimeout(() => { clearArmed = 0; b.textContent = 'Temizle'; }, 4000); return; }
+  clearTimeout(clearArmed); clearArmed = 0; b.textContent = 'Temizle';
+  S.clips = []; S.shots = []; select(null); // kayıtlar da bırakılır, yoksa ayar değişince atışlar geri gelir
+});
+$('copyBtn').addEventListener('click', async () => {
+  const rows = ['Ses Krono · ' + nf(S.D, 1) + ' m · ' + nf(S.gr, 2) + ' gr · ' + nf(S.dia, 2) + ' mm · ' + S.T + ' °C · ' + (S.mode === 'muzzle' ? 'namlu (tahmini)' : 'ortalama hız'), '#\tfps\tm/s\tJ'];
+  S.shots.forEach((s, i) => { if (s.res && s.res.ok && !s.off) rows.push([i + 1, nf(dv(s.res).fps, 0), nf(dv(s.res).v, 1), nf(dv(s.res).E, 1)].join('\t')); });
+  const q = seriesOf().f; if (q) rows.push(['Ort.', nf(q.mean, 0), 'SD ' + nf(q.sd, 1), 'ES ' + nf(q.es, 0)].join('\t'));
+  try { await navigator.clipboard.writeText(rows.join('\n')); setStatus('Atış listesi panoya kopyalandı.'); }
+  catch (e) { setStatus('Kopyalanamadı. Tabloyu elle seçip kopyalayabilirsiniz.', true); }
+});
+
+</script>
+<script>
+// dalga üzerinde sürükleme
+(function(){
+  const cv = $('wave'); let drag = null, moved = false, startX = 0, startView = null;
+  const tAt = px => S.view.t0 + (S.view.t1 - S.view.t0) * px / cv.clientWidth;
+  cv.addEventListener('pointerdown', e => {
+    const clip = curClip(); if (!clip) return;
+    const r = cv.getBoundingClientRect(), px = e.clientX - r.left, s = S.sel && S.sel.clip === clip ? S.sel : null;
+    cv.setPointerCapture(e.pointerId); moved = false; startX = px; startView = { ...S.view }; drag = null;
+    if (s){
+      let best = null, bd = 18;
+      ['ts', 'ti'].forEach(k => { if (s[k] === null) return; const d = Math.abs((s[k] - S.view.t0) / (S.view.t1 - S.view.t0) * cv.clientWidth - px); if (d < bd){ bd = d; best = k; } });
+      if (best) drag = { k: best };
+    }
+    if (!drag) drag = { pan: true };
+  });
+  cv.addEventListener('pointermove', e => {
+    if (!drag) return; const clip = curClip(); if (!clip) return;
+    const r = cv.getBoundingClientRect(), px = e.clientX - r.left;
+    if (Math.abs(px - startX) > 3) moved = true;
+    if (drag.pan){
+      const span = startView.t1 - startView.t0, dt = -(px - startX) / cv.clientWidth * span;
+      setView(startView.t0 + dt, startView.t0 + dt + span);
+    } else if (S.sel && S.sel.clip === clip){
+      S.sel[drag.k] = clamp(tAt(px), 0, clip.dur); clip.edited = true; S.sel.weak = false;
+      S.sel.res = S.sel.ti === null ? null : calc(S.sel.ti - S.sel.ts, P());
+      if (!window.__dragRaf) window.__dragRaf = requestAnimationFrame(() => { window.__dragRaf = 0; renderStrip(); renderMarks(); draw(); });
+    }
+  });
+  cv.addEventListener('pointerup', e => {
+    const clip = curClip(), r = cv.getBoundingClientRect(), px = e.clientX - r.left;
+    if (drag && drag.pan && !moved && clip && S.sel && S.sel.clip === clip && S.sel.ti === null){
+      S.sel.ti = clamp(tAt(px), 0, clip.dur); clip.edited = true; S.sel.weak = false;
+    }
+    drag = null; recompute();
+  });
+  cv.addEventListener('pointercancel', () => { drag = null; });
+  if (window.ResizeObserver) new ResizeObserver(() => draw()).observe(cv);
+  window.addEventListener('resize', draw);
+  window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').addEventListener && window.matchMedia('(prefers-color-scheme: dark)').addEventListener('change', draw);
+})();
+
+/* ---------- Kendini sına ---------- */
+function storageOk(){ try { localStorage.setItem('_t', '1'); localStorage.removeItem('_t'); return true; } catch (e) { return false; } }
+async function selfTest(){
+  const ul = $('diag'); ul.hidden = false; ul.innerHTML = '';
+  const add = (kind, text) => { const li = document.createElement('li'); li.className = kind; li.textContent = text; ul.appendChild(li); };
+  const P0 = { D: 15, a: 0, T: 20, gr: 10.5, dia: 4.5, cd: 0.4 };
+  const D0 = { D: 15, a: 0, T: 20, shotFrac: 0.25, k: kFromLevel(5), fmin: 150, fmax: 1400, cap: 1 };
+  const truth = [800, 806, 794];
+  const maxErr = found => found.length === truth.length && found.every(s => s.ti !== null)
+    ? Math.max(...found.map((s, i) => Math.abs(calc(s.ti - s.ts, P0).fps0 - truth[i]))) : Infinity;
+  const errTxt = e => isFinite(e) ? 'en büyük sapma ' + nf(e, 1) + ' fps' : 'atış ya da isabet bulunamadı';
+  add('info', 'Sınama başladı…');
+  try {
+    const k = decayK(P0), t = Math.expm1(k * 15) / (k * 800 / M2FT), r = calc(t + 15 / soundSpeed(20), P0);
+    add(Math.abs(r.fps0 - 800) < 0.05 ? 'ok' : 'bad', 'Hesap: 800 fps beklenirken ' + nf(r.fps0, 2) + ' fps');
+  } catch (e) { add('bad', 'Hesap hatası: ' + e); }
+  let syn = null;
+  try {
+    syn = synthShots(15, truth);
+    const err = maxErr(detect(syn.x, syn.sr, D0));
+    add(err < 2 ? 'ok' : 'bad', 'Atış ve isabet algılama (sentetik kayıt): ' + errTxt(err));
+  } catch (e) { add('bad', 'Algılama hatası: ' + e); }
+  try {
+    const tr2 = [850, 856, 844], sy = synthShots(60, tr2, { echo: 0.35, lagM: 60 });
+    const P1 = { D: 60, a: 0, T: 20, gr: 10.5, dia: 4.5, cd: 0.4 }, D1 = { D: 60, a: 0, T: 20, shotFrac: 0.25, k: kFromLevel(5), fmin: 150, fmax: 1400, cap: 1 };
+    const fnd = detect(sy.x, sy.sr, D1);
+    const er = fnd.length === 3 && fnd.every(q => q.ti !== null) ? Math.max(...fnd.map((q, i) => Math.abs(calc(q.ti - q.ts, P1).fps0 - tr2[i]))) : Infinity;
+    add(er < 3 ? 'ok' : 'bad', 'Yankı koruması (60 m, atışın %35 şiddetinde yankı): ' + errTxt(er));
+  } catch (e) { add('bad', 'Yankı sınaması hatası: ' + e); }
+  try {
+    const sy = synthShots(15, truth), n = sy.x.length, R = new Float32Array(n);
+    let sd = 11; const rn = () => ((sd = (sd * 1664525 + 1013904223) >>> 0) / 4294967296) * 2 - 1;
+    for (let i = 0; i < n; i++) R[i] = (i >= 12 ? sy.x[i - 12] : 0) + rn() * 0.004; // ikinci mikrofon: 0,25 ms gecikmeli, kendi gürültüsüyle
+    const err = maxErr(detect(mixChannels([sy.x, R], sy.sr), sy.sr, D0));
+    add(err < 2 ? 'ok' : 'bad', 'Ses filtresi ve iki kanallı kayıt (kanal gecikmesi 0,25 ms): ' + errTxt(err));
+  } catch (e) { add('bad', 'Filtre sınaması hatası: ' + e); }
+  try {
+    // Bağımsız sayısal entegrasyon: dv/dt = -rho v² (SD/BC) Cd_G1(Mach) A / (2m); sonra hesap bunu geri çözmeli.
+    const Pb = { D: 100, a: 0, T: 30, gr: 18.13, dia: 6.35, cd: 0.4, bc: 0.032, drag: 'G1' };
+    const c = soundSpeed(30), rho = airDensity(30), m = 18.13 * G2KG, A = Math.PI * 0.00635 * 0.00635 / 4, ff = sectionalDensity(18.13, 6.35) / 0.032;
+    let x = 0, v = 850 / M2FT, t = 0; const h = 2e-5;
+    while (x < 100){ v -= rho * v * v * ff * g1Cd(v / c) * A / (2 * m) * h; x += v * h; t += h; }
+    const got = calc(t + 100 / c, Pb).fps0, e = Math.abs(got - 850);
+    add(e < 1.5 ? 'ok' : 'bad', 'BC hesabı G1 (100 m, BC 0,032): 850 fps beklenirken ' + nf(got, 1) + ' fps');
+  } catch (e) { add('bad', 'BC sınaması hatası: ' + e); }
+  try {
+    // Ayni test GA modeliyle: entegrasyon gaCd ile, cozum drag:'GA' ile.
+    const Pb = { D: 100, a: 0, T: 30, gr: 18.13, dia: 6.35, cd: 0.4, bc: 0.032, drag: 'GA' };
+    const c = soundSpeed(30), rho = airDensity(30), m = 18.13 * G2KG, A = Math.PI * 0.00635 * 0.00635 / 4, ff = sectionalDensity(18.13, 6.35) / 0.032;
+    let x = 0, v = 850 / M2FT, t = 0; const h = 2e-5;
+    while (x < 100){ v -= rho * v * v * ff * gaCd(v / c) * A / (2 * m) * h; x += v * h; t += h; }
+    const got = calc(t + 100 / c, Pb).fps0, e = Math.abs(got - 850);
+    add(e < 1.5 ? 'ok' : 'bad', 'BC hesabı GA (100 m, BC 0,032): 850 fps beklenirken ' + nf(got, 1) + ' fps');
+  } catch (e) { add('bad', 'GA sınaması hatası: ' + e); }
+  if (syn){
+    try {
+      const blob = new Blob([encodeWav(syn.x, syn.sr)], { type: 'audio/wav' });
+      const buf = await readFile(blob);
+      add('ok', 'Dosya okuma: ' + nf(buf.byteLength / 1024, 0) + ' KB');
+      const ab = await decodeAudio(buf);
+      const err = maxErr(detect(ab.getChannelData(0), ab.sampleRate, D0));
+      add(err < 2 ? 'ok' : 'bad', 'Ses çözme (WAV): ' + nf(ab.sampleRate, 0) + ' Hz, ' + nf(ab.duration, 1) + ' sn; ' + errTxt(err));
+    } catch (e) { add('bad', 'Ses çözme hatası: ' + ((e && e.name) || '') + ' ' + ((e && e.message) || e)); }
+  }
+  add(storageOk() ? 'ok' : 'info', 'Ayar saklama: ' + (storageOk() ? 'çalışıyor' : 'kapalı (ayarlar her açılışta sıfırlanır, sorun değil)'));
+  add('info', 'Tarayıcı: ' + String(navigator.userAgent).replace(/\s+/g, ' ').slice(0, 150));
+  add('info', 'Ekran: ' + innerWidth + '×' + innerHeight + ' px, ölçek ' + (window.devicePixelRatio || 1) + '. AudioContext: ' + (window.AudioContext ? 'var' : window.webkitAudioContext ? 'webkit' : 'yok') +
+    '. Mikrofon API: ' + (navigator.mediaDevices && navigator.mediaDevices.getUserMedia ? 'var' : 'yok') + ', güvenli bağlam: ' + (window.isSecureContext ? 'evet' : 'hayır') + '.');
+  const bad = [...ul.children].some(li => li.className === 'bad');
+  add('info', bad ? 'Kırmızı satır varsa bu cihazda o adım çalışmıyor. Satırları kopyalayıp paylaşın.' : 'Hepsi tamam: sayfa bu cihazda çalışıyor. Yüklenen dosya çözülemiyorsa sorun dosya biçimindedir; m4a ya da wav olarak yeniden dışa aktarın.');
+}
+$('testBtn').addEventListener('click', () => { selfTest().catch(e => { const li = document.createElement('li'); li.className = 'bad'; li.textContent = 'Sınama hatası: ' + e; $('diag').appendChild(li); }); });
+
+// Dosyayı sayfaya sürükleyip bırakma (masaüstü)
+['dragover', 'drop'].forEach(ev => document.addEventListener(ev, e => {
+  const dt = e.dataTransfer;
+  if (!dt || !dt.types || ![...dt.types].includes('Files')) return;
+  e.preventDefault();
+  if (ev === 'drop'){ const f = dt.files && dt.files[0]; if (f) loadFile(f); }
+}));
+
+</script>
+<script>
+/* ---------- Yeni arayüz: sekmeler, alt ayarlar, atış çipleri, bildirim ---------- */
+var curTab = 'canli', toastTimer = 0;
+var TABS = ['canli', 'olc', 'sonuc', 'ayar'], SUBS = ['temel', 'sacma', 'telefon', 'algi'];
+function showTab(t){
+  if (!TABS.includes(t)) t = 'olc';
+  curTab = t;
+  TABS.forEach(n => { $('p-' + n).hidden = n !== t; });
+  document.querySelectorAll('.tabbar [data-tab]').forEach(b => { if (b.dataset.tab === t) b.setAttribute('aria-current', 'true'); else b.removeAttribute('aria-current'); });
+  $('toast').hidden = true;
+  $('strip').hidden = t === 'canli';
+  window.scrollTo(0, 0);
+  if (t === 'olc'){ draw(); centerShotChip(); }
+  if (t === 'canli') renderLive();
+}
+function showSub(n){
+  SUBS.forEach(k => { $('s-' + k).hidden = k !== n; });
+  document.querySelectorAll('[data-sub]').forEach(b => b.setAttribute('aria-pressed', b.dataset.sub === n ? 'true' : 'false'));
+}
+document.querySelectorAll('.tabbar [data-tab]').forEach(b => b.addEventListener('click', () => showTab(b.dataset.tab)));
+document.querySelectorAll('[data-sub]').forEach(b => b.addEventListener('click', () => showSub(b.dataset.sub)));
+document.querySelectorAll('.field .info').forEach(b => b.addEventListener('click', () => {
+  const f = b.closest('.field'), on = f.classList.toggle('open'); b.setAttribute('aria-expanded', on ? 'true' : 'false');
+}));
+function setLiveUI(on){
+  const b = $('liveBtn');
+  b.setAttribute('aria-pressed', on ? 'true' : 'false'); b.setAttribute('aria-label', on ? 'Dinlemeyi durdur' : 'Canlı dinle');
+  $('liveLbl').textContent = on ? 'Dinlemeyi durdur' : 'Dinlemeyi başlat';
+}
+// Sesli sonuç: telefonun kendi sesiyle (SpeechSynthesis) her atışın fps'ini okur.
+function renderSpeakBtn(){
+  const b = $('speakBtn'); if (!b) return;
+  b.setAttribute('aria-pressed', S.speak ? 'true' : 'false');
+  const l = $('speakLbl'); if (l) l.textContent = S.speak ? 'Sesli oku: Açık' : 'Sesli oku: Kapalı';
+}
+function unlockSpeech(){
+  try {
+    const ss = window.speechSynthesis; if (!ss || typeof SpeechSynthesisUtterance === 'undefined') return;
+    if (ss.paused) ss.resume();
+    const u = new SpeechSynthesisUtterance('Hazır');
+    u.lang = 'tr-TR'; u.volume = 0; u.rate = 1;
+    ss.speak(u);
+  } catch (e) {}
+}
+function speakFps(fps){
+  if (!S.speak || !Number.isFinite(fps)) return;
+  try {
+    const ss = window.speechSynthesis; if (!ss || typeof SpeechSynthesisUtterance === 'undefined') return;
+    if (ss.paused) ss.resume();
+    ss.cancel();
+    const u = new SpeechSynthesisUtterance(Math.round(fps) + ' fps');
+    u.lang = 'tr-TR'; u.rate = 1;
+    window.__muteUntil = Infinity; // kendi sesimizi atış sanmayalım
+    const done = () => { window.__muteUntil = performance.now() + 700; };
+    u.onend = done; u.onerror = done;
+    setTimeout(() => { if (window.__muteUntil === Infinity) done(); }, 4000);
+    ss.speak(u);
+  } catch (e) {}
+}
+// Ölç sekmesinde durum satırı görünür; diğer sekmelerde aynı mesaj kısa bir bildirim olarak gösterilir.
+function toast(m, warn){
+  const t = $('toast');
+  if (!m || curTab === 'olc' || curTab === 'canli'){ t.hidden = true; return; }
+  t.textContent = m; t.className = 'toast' + (warn ? ' warn' : ''); t.hidden = false;
+  clearTimeout(toastTimer); toastTimer = setTimeout(() => { t.hidden = true; }, warn ? 9000 : 4500);
+}
+function centerShotChip(){
+  const box = $('shotChips'), c = box.querySelector('[aria-pressed="true"]');
+  if (c && box.clientWidth) box.scrollLeft = c.offsetLeft - (box.clientWidth - c.offsetWidth) / 2;
+}
+function renderShotChips(){
+  const box = $('shotChips'); box.innerHTML = '';
+  S.shots.forEach((s, i) => {
+    const b = document.createElement('button'), r = s.res && s.res.ok ? s.res : null;
+    b.type = 'button'; b.className = 'chip shot' + (s.off ? ' off' : '');
+    b.setAttribute('aria-pressed', s === S.sel ? 'true' : 'false');
+    b.textContent = (i + 1) + ' · ' + (r ? nf(dv(r).fps, 0) : s.ti === null ? 'yok' : '!');
+    b.addEventListener('click', () => select(s));
+    box.appendChild(b);
+  });
+  if (!S.shots.length){ const p = document.createElement('span'); p.className = 'hint'; p.textContent = 'Atış yok'; box.appendChild(p); }
+  centerShotChip();
+  $('delShot').disabled = !S.sel;
+}
+
+
+</script>
+<script>
+(function(){
+  const r = document.documentElement, eff = () => r.getAttribute('data-theme') || (window.matchMedia && matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light');
+  try { const v = localStorage.getItem('ses-krono-tema'); if (v === 'light' || v === 'dark') r.setAttribute('data-theme', v); } catch (e) {}
+  document.querySelectorAll('.themebtn').forEach(tb => tb.addEventListener('click', () => {
+    const n = eff() === 'dark' ? 'light' : 'dark'; r.setAttribute('data-theme', n);
+    try { localStorage.setItem('ses-krono-tema', n); } catch (e) {} draw(); renderLive();
+  }));
+})();
+
+// Canlı dinlerken ekran uyumasın
+var wl = null;
+async function keepAwake(on){
+  try { if (on){ if (navigator.wakeLock && !wl){ wl = await navigator.wakeLock.request('screen'); wl.addEventListener('release', () => { wl = null; }); } } else if (wl){ await wl.release(); wl = null; } } catch (e) { wl = null; }
+}
+document.addEventListener('visibilitychange', () => { if (!document.hidden && S.live) keepAwake(true); });
+(function(){
+  let armed = 0;
+  $('resetBtn').addEventListener('click', () => {
+    const b = $('resetBtn');
+    if (!armed){ armed = 1; b.textContent = 'Emin misiniz? Tekrar dokunun'; setTimeout(() => { armed = 0; b.textContent = 'Ayarları sıfırla'; }, 4000); return; }
+    try { localStorage.removeItem(KEY); } catch (e) {}
+    location.reload();
+  });
+})();
+
+</script>
+<script>
+function renderLive(){
+  if (curTab !== 'canli') return;
+  const r = S.sel && S.sel.res && S.sel.res.ok ? S.sel.res : null;
+  $('bigFps').textContent = r ? nf(dv(r).fps, 0) : 'hazır'; $('bigFps').classList.toggle('none', !r);
+  $('bigLab').textContent = !S.sel ? 'Henüz atış yok' : $('sLab').textContent;
+  $('bigSub').textContent = r ? $('sSub').textContent : '';
+  $('liveCfg').textContent = nf(S.D, 1) + ' m · ' + nf(S.gr, 2) + ' gr · ' + S.T + ' °C';
+  const st = $('liveStats'); st.innerHTML = '';
+  const { f } = seriesOf();
+  if (f && f.n > 1) [['Ortalama', nf(f.mean, 0)], ['SD', nf(f.sd, 1)], ['ES', nf(f.es, 0)]].forEach(([k, v]) => { const d = document.createElement('div'), a = document.createElement('dt'), b = document.createElement('dd'); a.textContent = k; b.textContent = v; d.append(a, b); st.appendChild(d); });
+  drawSer();
+  const box = $('liveShots'); box.innerHTML = '';
+  S.shots.slice().reverse().slice(0, 10).forEach(s => {
+    const i = S.shots.indexOf(s), r2 = s.res && s.res.ok ? s.res : null, b = document.createElement('button');
+    b.type = 'button'; b.className = 'lrow' + (s.off ? ' off' : ''); b.setAttribute('aria-pressed', s === S.sel ? 'true' : 'false');
+    const a = document.createElement('span'), c = document.createElement('small');
+    a.textContent = r2 ? nf(dv(r2).fps, 0) + (s.weak ? '*' : '') + ' fps' : (s.ti === null ? 'isabet yok' : 'geçersiz'); c.textContent = '#' + realNo(s) + (s.ti !== null ? ' · ' + nf((s.ti - s.ts) * 1000, 2) + ' ms' : '') + (r2 ? ' · ' + nf(dv(r2).v, 1) + ' m/s · ' + nf(dv(r2).E, 1) + ' J' : '');
+    b.append(a, c); b.addEventListener('click', () => select(s));
+    const w = document.createElement('div'), d = document.createElement('button');
+    w.className = 'lw'; d.type = 'button'; d.className = 'ldel'; d.setAttribute('aria-label', 'Atış ' + realNo(s) + ' sil');
+    d.innerHTML = '<svg viewBox="0 0 24 24"><path d="M4 7h16M10 11v6M14 11v6M6 7l1 12h10l1-12M9 7V4h6v3"/></svg>';
+    d.addEventListener('click', () => removeShot(s));
+    w.append(b, d); box.appendChild(w);
+  });
+  if (!S.shots.length){ const p = document.createElement('p'); p.className = 'empty'; p.textContent = 'Atışlar burada listelenir. Canlı dinleyin ya da Kayıt sekmesinden dosya açın.'; box.appendChild(p); }
+}
+$('liveCfg').addEventListener('click', () => { showTab('ayar'); showSub('temel'); });
+
+// WebView ilk açılışta alt çubuğu yanlış yüksekliğe koyabiliyor; yerleşimi birkaç kez yeniler.
+function nudgeLayout(){
+  const t = document.querySelector('.tabbar'); if (!t) return;
+  t.style.display = 'none'; void t.offsetHeight; t.style.display = '';
+}
+['load', 'pageshow', 'resize', 'orientationchange'].forEach(ev => window.addEventListener(ev, nudgeLayout));
+if (window.visualViewport) window.visualViewport.addEventListener('resize', nudgeLayout);
+[30, 150, 500, 1200].forEach(ms => setTimeout(nudgeLayout, ms));
+
+// Dalga her çizildiğinde getComputedStyle çağırmak sayfayı yeniden hesaplatıyordu; renkler tema değişene kadar saklanır.
+var _mqDark = window.matchMedia ? matchMedia('(prefers-color-scheme: dark)') : null, _colKey = '', _colMap = {};
+function themeCol(){
+  const key = (document.documentElement.getAttribute('data-theme') || '') + (_mqDark && _mqDark.matches ? 'd' : 'l');
+  if (key !== _colKey){ _colKey = key; _colMap = {}; }
+  return n => { if (!(n in _colMap)) _colMap[n] = getComputedStyle(document.documentElement).getPropertyValue(n).trim(); return _colMap[n]; };
+}
+
+// Belirli bir atışı sil (seçime bağlı değil); sonra komşu atış seçilir.
+function removeShot(s){
+  const i = S.shots.indexOf(s); if (i < 0) return;
+  const wasSel = S.sel === s; S.shots.splice(i, 1);
+  if (s.clip) (s.clip.removed || (s.clip.removed = [])).push(s.ts);
+  if (wasSel) select(S.shots[Math.min(i, S.shots.length - 1)] || null); else recompute();
+}
+/* ---------- Başlangıç ---------- */
+load();
+restoreShots();
+applyUI();
+(function init(){
+  setStatus('Kayıt yükleyin: Canlı sekmesinde dinleyin ya da Kayıt sekmesinden dosya açın.');
+  select(null);
+  showTab('canli');
+  const b = $('boot'); if (b) b.remove();
+})();
+
+/* ---------- Otomatik kalibrasyon, seri grafiği ---------- */
+window.__muteUntil = 0;
+function realNo(s){ return S.shots.indexOf(s) + 1; }
+function syncTg(){ $('tgAuto').setAttribute('aria-pressed', S.auto ? 'true' : 'false'); }
+$('tgAuto').addEventListener('click', () => {
+  S.auto = !S.auto; syncTg(); save();
+  if (S.live){ if (S.auto) calStart(); else { cal.on = false; cal.eff = 0; setStatus('Dinleniyor. Tetik seviyesi ayarlardaki değerde (%' + Math.round(S.trig * 100) + ').'); } }
+});
+// Dinleme başlarken ilk ~2 sn ortam gürültüsünü ölçer; tetik seviyesini buna göre ayarlar (ayarlardaki değere dokunmaz).
+var cal = { on: false, t0: 0, vals: [], eff: 0 };
+function trigNow(){ return S.auto && cal.eff ? cal.eff : S.trig; }
+function calStart(){
+  cal.eff = 0; cal.vals = [];
+  if (!S.auto){ cal.on = false; return; }
+  cal.on = true; cal.t0 = performance.now();
+  setStatus('Ortam dinleniyor (2 sn). Sessiz kalın, atış yapmayın.');
+}
+function calAdd(pk){
+  if (!cal.on) return false;
+  cal.vals.push(pk);
+  if (performance.now() - cal.t0 < 2000) return true;
+  cal.on = false;
+  const v = cal.vals.slice().sort((a, b) => a - b), p90 = v[Math.min(v.length - 1, Math.floor(v.length * 0.9))] || 0;
+  cal.eff = Math.min(0.6, Math.max(0.03, p90 * 4));
+  const lab = p90 < 0.01 ? 'sessiz' : p90 < 0.05 ? 'orta gürültülü' : 'gürültülü';
+  setStatus('Ortam: ' + lab + ' · tetik seviyesi %' + Math.round(cal.eff * 100) + '. Dinleniyor, atışı yapabilirsiniz.' + (p90 > 0.15 ? ' Ortam çok gürültülü; zayıf atış sesi kaçabilir.' : ''), p90 > 0.15);
+  return true;
+}
+
+var serGeom = null;
+function drawSer(){
+  const box = $('serBox'), cv = $('serCv'), pts = [];
+  S.shots.forEach((s, i) => { const r = s.res && s.res.ok ? s.res : null; if (r) pts.push({ s, i, v: dv(r).fps }); });
+  box.hidden = pts.length < 2; serGeom = null;
+  if (box.hidden) return;
+  const W = cv.clientWidth, H = cv.clientHeight, dpr = Math.min(window.devicePixelRatio || 1, 2);
+  if (!W) return;
+  cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr);
+  const g = cv.getContext('2d'); g.setTransform(dpr, 0, 0, dpr, 0, 0); g.clearRect(0, 0, W, H);
+  const col = themeCol(), padL = 40, padR = 12, padT = 12, padB = 20, n = pts.length;
+  const vals = pts.map(p => p.v), inc = pts.filter(p => !p.s.off).map(p => p.v);
+  const lo0 = Math.min(...vals), hi0 = Math.max(...vals), span = Math.max(hi0 - lo0, 6), lo = lo0 - span * 0.3, hi = hi0 + span * 0.3;
+  const X = k => padL + (k / (n - 1)) * (W - padL - padR), Y = v => padT + (1 - (v - lo) / (hi - lo)) * (H - padT - padB);
+  serGeom = { padL, padR, W, n, pts };
+  g.font = '10px ' + (col('--f-mono') || 'monospace'); g.textBaseline = 'middle';
+  g.strokeStyle = col('--line'); g.fillStyle = col('--muted'); g.lineWidth = 1; g.textAlign = 'right';
+  [lo, (lo + hi) / 2, hi].forEach(v => { const y = Math.round(Y(v)) + 0.5; g.beginPath(); g.moveTo(padL, y); g.lineTo(W - padR, y); g.stroke(); g.fillText(nf(v, 0), padL - 5, y); });
+  if (inc.length){
+    const m = inc.reduce((a, b) => a + b, 0) / inc.length, y = Y(m);
+    g.setLineDash([5, 4]); g.strokeStyle = col('--line-strong'); g.lineWidth = 1.5; g.beginPath(); g.moveTo(padL, y); g.lineTo(W - padR, y); g.stroke(); g.setLineDash([]);
+    g.textAlign = 'right'; g.fillStyle = col('--ink'); g.textBaseline = 'bottom'; g.fillText('ort. ' + nf(m, 0), W - padR, y - 2);
+  }
+  g.strokeStyle = col('--wave'); g.globalAlpha = 0.45; g.lineWidth = 1.5; g.beginPath();
+  pts.forEach((p, k) => { const x = X(k), y = Y(p.v); if (k) g.lineTo(x, y); else g.moveTo(x, y); }); g.stroke(); g.globalAlpha = 1;
+  g.textAlign = 'center'; g.textBaseline = 'top';
+  pts.forEach((p, k) => {
+    const x = X(k), y = Y(p.v), sel = p.s === S.sel;
+    g.beginPath(); g.arc(x, y, sel ? 6 : 4.5, 0, 6.2832);
+    if (p.s.off){ g.strokeStyle = col('--muted'); g.lineWidth = 1.5; g.stroke(); } else { g.fillStyle = col('--wave'); g.fill(); }
+    if (sel){ g.strokeStyle = col('--shot'); g.lineWidth = 2; g.beginPath(); g.arc(x, y, 8, 0, 6.2832); g.stroke(); }
+    if (n <= 14 || k % Math.ceil(n / 12) === 0 || k === n - 1){ g.fillStyle = col('--muted'); g.fillText(String(realNo(p.s)), x, H - padB + 5); }
+  });
+}
+$('serCv').addEventListener('click', e => {
+  if (!serGeom) return;
+  const r = $('serCv').getBoundingClientRect(), { padL, padR, W, n, pts } = serGeom;
+  const k = Math.max(0, Math.min(n - 1, Math.round(((e.clientX - r.left) - padL) / (W - padL - padR) * (n - 1))));
+  select(pts[k].s);
+});
+window.addEventListener('resize', () => { if (curTab === 'canli') drawSer(); });
+</script>
+
+
+</body></html>
